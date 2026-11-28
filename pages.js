@@ -363,26 +363,29 @@
     if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
   }
   function openChart(sym, tfl) {
-    // daily+ timeframes render OUR computed candles (native, fast); intraday has no stored data → TV iframe.
+    // every timeframe renders OUR computed candles (native, fast): daily+ (D/W/M/Q/Y) from the daily store,
+    // intraday (15m…4H) from the on-demand provider fetch. TradingView stays only as the "open in TV" link
+    // (+ an automatic fallback if a symbol has no data).
     const candle = ({ D: "D", W: "W", M: "M", Q: "Q", Y: "Y" })[tfl];
+    const intra = (!candle && _CG_INTRA_MIN[tfl]) ? tfl : null;
+    const native = candle || intra;
     const iv = ({ D: "D", W: "W", M: "M", Q: "3M", Y: "12M", "15m": "15", "30m": "30", "60m": "60", "65m": "65", "2H": "120", "130m": "130", "3H": "180", "195m": "195", "4H": "240" })[tfl] || "D";
     const base = "https://www.tradingview.com/widgetembed/?frameElementId=tvchart&symbol=" + encodeURIComponent(sym) +
       "&interval=" + iv + "&theme=dark&style=1&hidesidetoolbar=0&saveimage=1&timezone=America%2FNew_York";
     const iframeHtml = '<iframe id="ocFrame" src="' + base + maStudiesParam() + '" style="width:100%;height:520px;border:0;border-radius:8px;background:#131722" allowfullscreen></iframe>';
     modal(sym + " · " + tfl,
       maBarHtml() +
-      (candle ? '<div id="ocNative" class="oc-native" style="width:100%;height:520px;border-radius:8px"></div>' : iframeHtml) +
+      (native ? '<div id="ocNative" class="oc-native" style="width:100%;height:520px;border-radius:8px"></div>' : iframeHtml) +
       '<div class="note"><a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(sym) + '" target="_blank" rel="noopener">פתח ב-TradingView ↗</a></div>', "onechart");
-    if (candle) {
+    if (native) {
       _cgUnzoom(document.querySelector(".modal.onechart"));
       const sink = [];
       const render = () => {
         sink.splice(0).forEach(c => { try { c.remove(); } catch (e) {} });
         const host = document.getElementById("ocNative");
         if (!host) return;
-        _cgRenderNative(host, sym, candle, sink).then(ch => {
-          if (!ch && document.getElementById("ocNative")) host.outerHTML = iframeHtml;   // no stored data → TV fallback
-        });
+        const p = candle ? _cgRenderNative(host, sym, candle, sink) : _cgRenderIntra(host, sym, intra, sink);
+        p.then(ch => { if (!ch && document.getElementById("ocNative")) host.outerHTML = iframeHtml; });   // no data → TV fallback
       };
       render();
       // MA toggle: re-render the native chart if present, else update the fallback iframe.
@@ -392,21 +395,24 @@
     }
   }
   function openMultiChart(sym) {
-    // [label, TV-interval, native-candle|null] — daily+ cells render OUR computed candles; 2h (intraday,
-    // no stored data) stays a TradingView iframe until the intraday feed lands.
-    const tfs = [["2h", "120", null], ["D", "D", "D"], ["W", "W", "W"], ["M", "M", "M"], ["Q", "3M", "Q"], ["Y", "12M", "Y"]];
+    // [label, TV-interval, native-candle|null, intraday-tf|null] — every cell renders OUR computed candles:
+    // daily+ from the daily store, the 2h cell from the on-demand intraday fetch. TV only as fallback.
+    const tfs = [["2h", "120", null, "2H"], ["D", "D", "D", null], ["W", "W", "W", null], ["M", "M", "M", null], ["Q", "3M", "Q", null], ["Y", "12M", "Y", null]];
     // strat-type strip from the loaded scanner row (if available)
     let strip = "";
     if (SCAN && SCAN.rows) {
       const r = SCAN.rows.find(x => x.s === sym);
       if (r) strip = '<div class="mtf-strip">' + ["D", "W", "M", "Q", "Y"].map(k => '<span class="mtf-tf">' + k + " " + tf(r[k]) + "</span>").join("") + "</div>";
     }
-    const cells = tfs.map(([lbl, iv, candle]) => {
+    const cells = tfs.map(([lbl, iv, candle, intra]) => {
       const base = "https://www.tradingview.com/widgetembed/?frameElementId=tv_" + lbl + "&symbol=" + encodeURIComponent(sym) +
         "&interval=" + iv + "&theme=dark&style=1&hidesidetoolbar=0&saveimage=1&timezone=America%2FNew_York";
+      const attrs = ' data-tvbase="' + escAttr(base) + '" style="width:100%;height:220px;border-radius:8px"';
       const inner = candle
-        ? '<div class="mtf-native" data-candle="' + candle + '" data-tvbase="' + escAttr(base) + '" style="width:100%;height:220px;border-radius:8px"></div>'
-        : '<iframe class="mtf-frame" data-base="' + base + '" src="' + base + maStudiesParam() + '" loading="lazy" style="width:100%;height:220px;border:0;border-radius:8px;background:#131722" allowfullscreen></iframe>';
+        ? '<div class="mtf-native" data-candle="' + candle + '"' + attrs + '></div>'
+        : intra
+          ? '<div class="mtf-native" data-intratf="' + intra + '"' + attrs + '></div>'
+          : '<iframe class="mtf-frame" data-base="' + base + '" src="' + base + maStudiesParam() + '" loading="lazy" style="width:100%;height:220px;border:0;border-radius:8px;background:#131722" allowfullscreen></iframe>';
       return '<div class="mtf-cell"><div class="mtf-lbl">' + lbl + '</div>' + inner + '</div>';
     }).join("");
     modal(sym + ' · כל הטיימפריימים',
@@ -423,8 +429,10 @@
     const renderNatives = () => {
       sink.splice(0).forEach(c => { try { c.remove(); } catch (e) {} });
       document.querySelectorAll(".modal.mtf .mtf-native").forEach(host => {
-        _cgRenderNative(host, sym, host.dataset.candle, sink).then(ch => {
-          if (!ch && host.isConnected && !host.dataset.fb) {   // no stored data → TV iframe fallback for this cell
+        const p = host.dataset.candle ? _cgRenderNative(host, sym, host.dataset.candle, sink)
+          : _cgRenderIntra(host, sym, host.dataset.intratf, sink);
+        p.then(ch => {
+          if (!ch && host.isConnected && !host.dataset.fb) {   // no data → TV iframe fallback for this cell
             host.dataset.fb = "1";
             host.outerHTML = '<iframe class="mtf-frame" data-base="' + escAttr(host.dataset.tvbase) + '" src="' + escAttr(host.dataset.tvbase) + maStudiesParam() + '" loading="lazy" style="width:100%;height:220px;border:0;border-radius:8px;background:#131722" allowfullscreen></iframe>';
           }
@@ -472,6 +480,10 @@
   // undefined → stay on TV. 60M ("5 שנים") = the whole ~5y daily store (1300 cap ≈ 1260 trading days),
   // daily like the shorter ranges. (_cgToWeekly is kept available but currently unused.)
   const _CG_NBARS = { "1M": 21, "3M": 63, "6M": 126, "12M": 252, "24M": 504, "36M": 756, "60M": 1300 };
+  // intraday timeframe label → aggregate minutes. These render NATIVE too — but from a LIVE provider fetch
+  // (/api/ohlc-intra), since we don't pre-store intraday bars. Any label here = a native intraday chart;
+  // anything else intraday falls back to a TradingView iframe. Mirrors api/ohlc-intra.js's TF_MIN.
+  const _CG_INTRA_MIN = { "15m": 15, "30m": 30, "60m": 60, "65m": 65, "2H": 120, "130m": 130, "3H": 180, "195m": 195, "4H": 240 };
   async function _cgFetchBars(sym) {
     if (sym in _cgBarsCache) return _cgBarsCache[sym];
     let bars = null;
@@ -480,6 +492,19 @@
       if (r.ok) { const j = await r.json(); bars = (j && j[0] && j[0].data && j[0].data.bars) || null; }
     } catch (e) { bars = null; }
     _cgBarsCache[sym] = bars; return bars;
+  }
+  // fetch on-demand INTRADAY bars [[t_seconds,o,h,l,c,v],...] for sym+tf (edge-cached ~3min). null → no data /
+  // provider key not set → caller falls back to TradingView. Short-lived memo (90s) so MA toggles don't refetch.
+  const _cgIntraCache = {};
+  async function _cgFetchIntra(sym, tf) {
+    const key = sym + "|" + tf, now = Date.now(), hit = _cgIntraCache[key];
+    if (hit && (now - hit.t) < 90000) return hit.bars;
+    let bars = null;
+    try {
+      const r = await fetch("/api/ohlc-intra?sym=" + encodeURIComponent(sym) + "&tf=" + encodeURIComponent(tf));
+      if (r.ok) { const j = await r.json(); bars = (j && j.bars && j.bars.length) ? j.bars : null; }
+    } catch (e) { bars = null; }
+    _cgIntraCache[key] = { t: now, bars }; return bars;
   }
   // one colour per MA (matches the toggle order; SMA warm, EMA cool). sma150 = StratNinja teal.
   const _CG_MA_COLORS = {
@@ -597,33 +622,50 @@
   // Returns Promise<chart|null>; null = no stored data for this symbol (caller falls back to a TradingView
   // iframe). Pushes the instance into `sink` (an array the caller clears on MA-toggle rebuild / modal close).
   // Same engine/look as the grid; fits the whole series with a small right margin, dbl-click resets.
-  function _cgRenderNative(host, sym, candle, sink) {
+  // shared: create the chart, plot the candles + active MAs, fit, wire dbl-click reset + resize, track in `sink`.
+  // `lwcData` = candle points (time = "YYYY-MM-DD" for daily/weekly/… OR unix-seconds for intraday — LWC takes
+  // both); `maSeries` = the raw [t,o,h,l,c,v] array the MAs are computed from. Returns the chart instance.
+  function _cgMountSeries(host, lwcData, maSeries, sink) {
     const LWC = window.LightweightCharts;
-    if (!LWC || !host) return Promise.resolve(null);
+    host.innerHTML = ""; host.classList.add("cg-native");
+    const chart = LWC.createChart(host, {
+      layout: { background: { type: "solid", color: "transparent" }, textColor: "#8a93a6", fontFamily: "Heebo,Rubik,sans-serif" },
+      grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } },
+      rightPriceScale: { borderColor: "rgba(255,255,255,.08)" },
+      timeScale: { borderColor: "rgba(255,255,255,.08)", rightOffset: 4, minBarSpacing: 0.04, timeVisible: true },
+      handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: false },
+      width: host.clientWidth || 300, height: host.clientHeight || 220,
+    });
+    const s = chart.addCandlestickSeries({ upColor: "#2dd47c", downColor: "#f6567a", borderVisible: false, wickUpColor: "#2dd47c", wickDownColor: "#f6567a" });
+    s.setData(lwcData); _cgAddMAs(chart, maSeries, 0); _cgFitRange(chart, lwcData.length, 4);
+    host.addEventListener("dblclick", () => { try { _cgFitRange(chart, lwcData.length, 4); chart.priceScale("right").applyOptions({ autoScale: true }); } catch (e) {} });
+    let _refit = false;
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => { try { chart.applyOptions({ width: host.clientWidth, height: host.clientHeight }); if (!_refit && host.clientWidth > 1) { _refit = true; _cgFitRange(chart, lwcData.length, 4); } } catch (e) {} });
+      ro.observe(host);
+    }
+    if (sink) sink.push(chart);
+    return chart;
+  }
+  // NATIVE daily+ chart (candle ∈ D/W/M/Q/Y) from our pre-built daily store. null → no stored data (→ TV).
+  function _cgRenderNative(host, sym, candle, sink) {
+    if (!window.LightweightCharts || !host) return Promise.resolve(null);
     return _cgFetchBars(sym).then(bars => {
       if (!bars || !bars.length) return null;
-      host.innerHTML = ""; host.classList.add("cg-native");
-      const chart = LWC.createChart(host, {
-        layout: { background: { type: "solid", color: "transparent" }, textColor: "#8a93a6", fontFamily: "Heebo,Rubik,sans-serif" },
-        grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } },
-        rightPriceScale: { borderColor: "rgba(255,255,255,.08)" },
-        timeScale: { borderColor: "rgba(255,255,255,.08)", rightOffset: 4, minBarSpacing: 0.04 },
-        handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-        handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: false },
-        width: host.clientWidth || 300, height: host.clientHeight || 220,
-      });
-      const s = chart.addCandlestickSeries({ upColor: "#2dd47c", downColor: "#f6567a", borderVisible: false, wickUpColor: "#2dd47c", wickDownColor: "#f6567a" });
       const series = _cgAgg(bars, candle);
       const lwcData = series.map(b => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] }));
-      s.setData(lwcData); _cgAddMAs(chart, series, 0); _cgFitRange(chart, lwcData.length, 4);
-      host.addEventListener("dblclick", () => { try { _cgFitRange(chart, lwcData.length, 4); chart.priceScale("right").applyOptions({ autoScale: true }); } catch (e) {} });
-      let _refit = false;
-      if (window.ResizeObserver) {
-        const ro = new ResizeObserver(() => { try { chart.applyOptions({ width: host.clientWidth, height: host.clientHeight }); if (!_refit && host.clientWidth > 1) { _refit = true; _cgFitRange(chart, lwcData.length, 4); } } catch (e) {} });
-        ro.observe(host);
-      }
-      if (sink) sink.push(chart);
-      return chart;
+      return _cgMountSeries(host, lwcData, series, sink);
+    });
+  }
+  // NATIVE intraday chart (tf ∈ _CG_INTRA_MIN) from the on-demand provider fetch. Bars already at the target
+  // interval; time = unix-seconds. null → no data / provider key not set (→ TV fallback).
+  function _cgRenderIntra(host, sym, tf, sink) {
+    if (!window.LightweightCharts || !host) return Promise.resolve(null);
+    return _cgFetchIntra(sym, tf).then(bars => {
+      if (!bars || !bars.length) return null;
+      const lwcData = bars.map(b => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] }));
+      return _cgMountSeries(host, lwcData, bars, sink);
     });
   }
 
