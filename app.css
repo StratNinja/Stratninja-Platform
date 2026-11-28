@@ -2354,6 +2354,9 @@ html[data-theme="light"] .fav-alert-chip.fav-alert-stale { color:#64748b; backgr
 .cg-native { position: relative; background: #0e1526; }
 .cg-native > div { width: 100% !important; height: 100% !important; }
 .cg-native a#tv-link { display: none; }
+/* native chart popups (openChart single + openMultiChart MTF) — our computed candles instead of TV iframes */
+.oc-native, .mtf-native { position: relative; background: #0e1526; overflow: hidden; }
+.oc-native > div, .mtf-native > div { width: 100% !important; height: 100% !important; }
 /* loading indicator = our ninja icon, gently pulsing (was a plain spinner ring) */
 .cg-spin { width: 60px; height: 60px; border-radius: 15px;
   background: url("ninja-icon.png") center / contain no-repeat;

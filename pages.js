@@ -363,27 +363,51 @@
     if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
   }
   function openChart(sym, tfl) {
+    // daily+ timeframes render OUR computed candles (native, fast); intraday has no stored data → TV iframe.
+    const candle = ({ D: "D", W: "W", M: "M", Q: "Q", Y: "Y" })[tfl];
     const iv = ({ D: "D", W: "W", M: "M", Q: "3M", Y: "12M", "15m": "15", "30m": "30", "60m": "60", "65m": "65", "2H": "120", "130m": "130", "3H": "180", "195m": "195", "4H": "240" })[tfl] || "D";
     const base = "https://www.tradingview.com/widgetembed/?frameElementId=tvchart&symbol=" + encodeURIComponent(sym) +
       "&interval=" + iv + "&theme=dark&style=1&hidesidetoolbar=0&saveimage=1&timezone=America%2FNew_York";
+    const iframeHtml = '<iframe id="ocFrame" src="' + base + maStudiesParam() + '" style="width:100%;height:520px;border:0;border-radius:8px;background:#131722" allowfullscreen></iframe>';
     modal(sym + " · " + tfl,
       maBarHtml() +
-      '<iframe id="ocFrame" src="' + base + maStudiesParam() + '" style="width:100%;height:520px;border:0;border-radius:8px;background:#131722" allowfullscreen></iframe>' +
+      (candle ? '<div id="ocNative" class="oc-native" style="width:100%;height:520px;border-radius:8px"></div>' : iframeHtml) +
       '<div class="note"><a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(sym) + '" target="_blank" rel="noopener">פתח ב-TradingView ↗</a></div>', "onechart");
-    wireMaChips(document, () => { const f = document.getElementById("ocFrame"); if (f) f.src = base + maStudiesParam(); });
+    if (candle) {
+      _cgUnzoom(document.querySelector(".modal.onechart"));
+      const sink = [];
+      const render = () => {
+        sink.splice(0).forEach(c => { try { c.remove(); } catch (e) {} });
+        const host = document.getElementById("ocNative");
+        if (!host) return;
+        _cgRenderNative(host, sym, candle, sink).then(ch => {
+          if (!ch && document.getElementById("ocNative")) host.outerHTML = iframeHtml;   // no stored data → TV fallback
+        });
+      };
+      render();
+      // MA toggle: re-render the native chart if present, else update the fallback iframe.
+      wireMaChips(document, () => { if (document.getElementById("ocNative")) render(); else { const f = document.getElementById("ocFrame"); if (f) f.src = base + maStudiesParam(); } });
+    } else {
+      wireMaChips(document, () => { const f = document.getElementById("ocFrame"); if (f) f.src = base + maStudiesParam(); });
+    }
   }
   function openMultiChart(sym) {
-    const tfs = [["2h", "120"], ["D", "D"], ["W", "W"], ["M", "M"], ["Q", "3M"], ["Y", "12M"]];
+    // [label, TV-interval, native-candle|null] — daily+ cells render OUR computed candles; 2h (intraday,
+    // no stored data) stays a TradingView iframe until the intraday feed lands.
+    const tfs = [["2h", "120", null], ["D", "D", "D"], ["W", "W", "W"], ["M", "M", "M"], ["Q", "3M", "Q"], ["Y", "12M", "Y"]];
     // strat-type strip from the loaded scanner row (if available)
     let strip = "";
     if (SCAN && SCAN.rows) {
       const r = SCAN.rows.find(x => x.s === sym);
       if (r) strip = '<div class="mtf-strip">' + ["D", "W", "M", "Q", "Y"].map(k => '<span class="mtf-tf">' + k + " " + tf(r[k]) + "</span>").join("") + "</div>";
     }
-    const cells = tfs.map(([lbl, iv]) => {
+    const cells = tfs.map(([lbl, iv, candle]) => {
       const base = "https://www.tradingview.com/widgetembed/?frameElementId=tv_" + lbl + "&symbol=" + encodeURIComponent(sym) +
         "&interval=" + iv + "&theme=dark&style=1&hidesidetoolbar=0&saveimage=1&timezone=America%2FNew_York";
-      return '<div class="mtf-cell"><div class="mtf-lbl">' + lbl + '</div><iframe class="mtf-frame" data-base="' + base + '" src="' + base + maStudiesParam() + '" loading="lazy" style="width:100%;height:220px;border:0;border-radius:8px;background:#131722" allowfullscreen></iframe></div>';
+      const inner = candle
+        ? '<div class="mtf-native" data-candle="' + candle + '" data-tvbase="' + escAttr(base) + '" style="width:100%;height:220px;border-radius:8px"></div>'
+        : '<iframe class="mtf-frame" data-base="' + base + '" src="' + base + maStudiesParam() + '" loading="lazy" style="width:100%;height:220px;border:0;border-radius:8px;background:#131722" allowfullscreen></iframe>';
+      return '<div class="mtf-cell"><div class="mtf-lbl">' + lbl + '</div>' + inner + '</div>';
     }).join("");
     modal(sym + ' · כל הטיימפריימים',
       maBarHtml() +
@@ -394,7 +418,22 @@
         '<a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(sym) + '" target="_blank" rel="noopener">פתח ב-TradingView ↗</a></div>', "mtf");
     { const ms = document.getElementById("mtfShot"); if (ms) ms.onclick = () => captureMtfCard(sym); }
     { const mf = document.getElementById("mtfFull"); if (mf) mf.onclick = () => captureFullShot(); }
-    wireMaChips(document, () => document.querySelectorAll(".mtf-frame").forEach(f => { f.src = f.dataset.base + maStudiesParam(); }));
+    _cgUnzoom(document.querySelector(".modal.mtf"));
+    const sink = [];
+    const renderNatives = () => {
+      sink.splice(0).forEach(c => { try { c.remove(); } catch (e) {} });
+      document.querySelectorAll(".modal.mtf .mtf-native").forEach(host => {
+        _cgRenderNative(host, sym, host.dataset.candle, sink).then(ch => {
+          if (!ch && host.isConnected && !host.dataset.fb) {   // no stored data → TV iframe fallback for this cell
+            host.dataset.fb = "1";
+            host.outerHTML = '<iframe class="mtf-frame" data-base="' + escAttr(host.dataset.tvbase) + '" src="' + escAttr(host.dataset.tvbase) + maStudiesParam() + '" loading="lazy" style="width:100%;height:220px;border:0;border-radius:8px;background:#131722" allowfullscreen></iframe>';
+          }
+        });
+      });
+    };
+    renderNatives();
+    // MA toggle: re-render native cells + refresh any TV fallback iframes.
+    wireMaChips(document, () => { renderNatives(); document.querySelectorAll(".mtf-frame").forEach(f => { f.src = f.dataset.base + maStudiesParam(); }); });
   }
   // exposed so the trade journal (separate module) can open the same multi-timeframe chart on a symbol click
   window._snOpenChart = openMultiChart;
@@ -522,6 +561,71 @@
       ls.setData(pts);
     });
   }
+  // calendar-quarter / calendar-year aggregation of DAILY bars → used by the native chart popups for the
+  // Q / Y timeframes (open=first day's open, high/low=period extremes, close=last day's close, date=last day).
+  function _cgToQuarterly(bars) {
+    const out = []; let cur = null, curKey = null;
+    for (let i = 0; i < bars.length; i++) {
+      const b = bars[i], mo = parseInt(b[0].slice(5, 7), 10), key = b[0].slice(0, 4) + "Q" + Math.floor((mo - 1) / 3);
+      if (key !== curKey) { if (cur) out.push(cur); cur = [b[0], b[1], b[2], b[3], b[4], b[5] || 0]; curKey = key; }
+      else { if (b[2] > cur[2]) cur[2] = b[2]; if (b[3] < cur[3]) cur[3] = b[3]; cur[4] = b[4]; cur[0] = b[0]; cur[5] = (cur[5] || 0) + (b[5] || 0); }
+    }
+    if (cur) out.push(cur); return out;
+  }
+  function _cgToYearly(bars) {
+    const out = []; let cur = null, curKey = null;
+    for (let i = 0; i < bars.length; i++) {
+      const b = bars[i], key = b[0].slice(0, 4);
+      if (key !== curKey) { if (cur) out.push(cur); cur = [b[0], b[1], b[2], b[3], b[4], b[5] || 0]; curKey = key; }
+      else { if (b[2] > cur[2]) cur[2] = b[2]; if (b[3] < cur[3]) cur[3] = b[3]; cur[4] = b[4]; cur[0] = b[0]; cur[5] = (cur[5] || 0) + (b[5] || 0); }
+    }
+    if (cur) out.push(cur); return out;
+  }
+  // DAILY bars → the chosen candle type (D keeps daily; W/M/Q/Y aggregate).
+  function _cgAgg(daily, candle) {
+    return candle === "W" ? _cgToWeekly(daily) : candle === "M" ? _cgToMonthly(daily)
+      : candle === "Q" ? _cgToQuarterly(daily) : candle === "Y" ? _cgToYearly(daily) : daily;
+  }
+  // counter the ultra-wide body{zoom:.90} (redesign.css fit-to-screen) on a popup that hosts native charts —
+  // lightweight-charts' pointer→price hit-testing breaks under CSS zoom (crosshair lands ~10% off to the side).
+  // Setting the panel's zoom to 1/body-zoom makes its NET zoom 1.0 → charts behave exactly as on a normal
+  // screen. No-op when body isn't zoomed (zoom==1). Reads the LIVE body zoom so it self-corrects if it changes.
+  function _cgUnzoom(panel) {
+    try { const z = parseFloat(getComputedStyle(document.body).zoom) || 1; if (panel && z && Math.abs(z - 1) > 0.001) panel.style.zoom = String(1 / z); } catch (e) {}
+  }
+  // Render ONE native chart (OUR computed candles) into `host` for `sym` at candle type `candle` (D/W/M/Q/Y).
+  // Returns Promise<chart|null>; null = no stored data for this symbol (caller falls back to a TradingView
+  // iframe). Pushes the instance into `sink` (an array the caller clears on MA-toggle rebuild / modal close).
+  // Same engine/look as the grid; fits the whole series with a small right margin, dbl-click resets.
+  function _cgRenderNative(host, sym, candle, sink) {
+    const LWC = window.LightweightCharts;
+    if (!LWC || !host) return Promise.resolve(null);
+    return _cgFetchBars(sym).then(bars => {
+      if (!bars || !bars.length) return null;
+      host.innerHTML = ""; host.classList.add("cg-native");
+      const chart = LWC.createChart(host, {
+        layout: { background: { type: "solid", color: "transparent" }, textColor: "#8a93a6", fontFamily: "Heebo,Rubik,sans-serif" },
+        grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } },
+        rightPriceScale: { borderColor: "rgba(255,255,255,.08)" },
+        timeScale: { borderColor: "rgba(255,255,255,.08)", rightOffset: 4, minBarSpacing: 0.04 },
+        handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+        handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: false },
+        width: host.clientWidth || 300, height: host.clientHeight || 220,
+      });
+      const s = chart.addCandlestickSeries({ upColor: "#2dd47c", downColor: "#f6567a", borderVisible: false, wickUpColor: "#2dd47c", wickDownColor: "#f6567a" });
+      const series = _cgAgg(bars, candle);
+      const lwcData = series.map(b => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] }));
+      s.setData(lwcData); _cgAddMAs(chart, series, 0); _cgFitRange(chart, lwcData.length, 4);
+      host.addEventListener("dblclick", () => { try { _cgFitRange(chart, lwcData.length, 4); chart.priceScale("right").applyOptions({ autoScale: true }); } catch (e) {} });
+      let _refit = false;
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => { try { chart.applyOptions({ width: host.clientWidth, height: host.clientHeight }); if (!_refit && host.clientWidth > 1) { _refit = true; _cgFitRange(chart, lwcData.length, 4); } } catch (e) {} });
+        ro.observe(host);
+      }
+      if (sink) sink.push(chart);
+      return chart;
+    });
+  }
 
   // ---- scanner chart-grid view (TradingView-style, filtered symbols at the selected TF) ----
   const CG_IV = { D: "D", W: "W", M: "M", Q: "3M", Y: "12M", "15m": "15", "30m": "30", "60m": "60", "65m": "65", "2H": "120", "130m": "130", "3H": "180", "195m": "195", "4H": "240" };
@@ -613,15 +717,7 @@
     modal("📊 תצוגת גרפים" + (opts.title ? " · " + opts.title : ""), '<div class="cg-bar">' + tfSel + candleSel + sortSel + dens + scaleBtn + favBtn + shotBtn + "</div>" + maBarHtml() + '<div class="cg-grid cg-' + cgDensity + '" id="cgGrid">' + cellsHtml(curRange) + "</div>", "chartgrid");
     const grid = $("#cgGrid");
     const scroller = document.querySelector(".modal.chartgrid");
-    // ⚠️ crosshair-offset fix: on ultra-wide screens redesign.css applies `body{zoom:.90}` (fit-to-screen).
-    // lightweight-charts' pointer→price hit-testing BREAKS under CSS zoom (crosshair lands ~10% off, left of
-    // the mouse — exactly the body-zoom factor). Counter the inherited zoom on THIS modal only so the native
-    // charts render at net zoom 1.0 (identical to a normal screen, where they work). Scoped here → no other
-    // modal/page is touched. Adaptive: reads the live body zoom, so it self-corrects if the factor ever changes.
-    try {
-      const _bz = parseFloat(getComputedStyle(document.body).zoom) || 1;
-      if (scroller && _bz && Math.abs(_bz - 1) > 0.001) scroller.style.zoom = String(1 / _bz);
-    } catch (e) {}
+    _cgUnzoom(scroller);   // crosshair-offset fix under the ultra-wide body{zoom} (see _cgUnzoom)
 
     // ---- lazy chart loading: each chart loads the moment its cell scrolls into view ----
     // Visible charts load IN PARALLEL (no artificial stagger) — the first iframe downloads the
