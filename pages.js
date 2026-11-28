@@ -476,6 +476,24 @@
     if (cur) out.push(cur);
     return out;
   }
+  // aggregate compact DAILY bars [date,o,h,l,c,v] → MONTHLY bars (calendar month). open=first day's open,
+  // high/low=month extremes, close=last day's close, date=last trading day in the month (unique & ascending).
+  function _cgToMonthly(bars) {
+    const out = []; let cur = null, curKey = null;
+    for (let i = 0; i < bars.length; i++) {
+      const b = bars[i], key = b[0].slice(0, 7);             // YYYY-MM
+      if (key !== curKey) { if (cur) out.push(cur); cur = [b[0], b[1], b[2], b[3], b[4], b[5] || 0]; curKey = key; }
+      else {
+        if (b[2] > cur[2]) cur[2] = b[2];                    // high
+        if (b[3] < cur[3]) cur[3] = b[3];                    // low
+        cur[4] = b[4];                                       // close = latest
+        cur[0] = b[0];                                       // date = latest day in the month
+        cur[5] = (cur[5] || 0) + (b[5] || 0);                // volume = sum
+      }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
   // draw the currently-active MAs (chartMA) as line series on a native cell. `series` = the FULL OHLC array
   // actually plotted (daily OR weekly), so the MA is seeded with history before the visible window; only
   // points from `startIdx` onward are plotted (MA length is in BARS of that series — e.g. weekly bars for 60M).
@@ -535,6 +553,8 @@
     let cgDensity = (function () { try { const d = localStorage.getItem("sn_cg_density"); if (["2", "3", "4", "5"].indexOf(d) >= 0) return d; } catch (e) {} return "3"; })();
     // price-scale mode for the NATIVE charts: false = linear (arithmetic), true = logarithmic. Remembered.
     let cgLogScale = (function () { try { return localStorage.getItem("sn_cg_log") === "1"; } catch (e) { return false; } })();
+    // candle aggregation for the NATIVE charts: "D" יומי | "W" שבועי | "M" חודשי (built from the daily store). Remembered.
+    let cgCandle = (function () { try { const c = localStorage.getItem("sn_cg_candle"); if (["D", "W", "M"].indexOf(c) >= 0) return c; } catch (e) {} return "D"; })();
     let cgSort = "table"; // default: keep the scanner table's current order (rows come in already sorted)
     let cgFavTop = false; // optional: pull favorited stocks to the front (off by default each time)
     function cgSorted() {
@@ -586,7 +606,11 @@
     const shotBtn = '<button class="btn ghost" id="cgShot" style="font-size:12px;font-weight:600" title="צילום מסך של תצוגת הגרפים">🖼️ צילום מסך</button>';
     // linear ↔ logarithmic price-scale toggle (native charts only — TV iframes keep their own controls)
     const scaleBtn = '<button class="chip cg-logtoggle' + (cgLogScale ? " on" : "") + '" id="cgLogBtn" title="החלף סקאלת מחיר: לינארית (אריתמטית) ↔ לוגריתמית">📏 ' + (cgLogScale ? "לוגריתמי" : "לינארי") + "</button>";
-    modal("📊 תצוגת גרפים" + (opts.title ? " · " + opts.title : ""), '<div class="cg-bar">' + tfSel + sortSel + dens + scaleBtn + favBtn + shotBtn + "</div>" + maBarHtml() + '<div class="cg-grid cg-' + cgDensity + '" id="cgGrid">' + cellsHtml(curRange) + "</div>", "chartgrid");
+    // candle-type selector (native charts only): aggregate the daily store into יומי/שבועי/חודשי candles.
+    const CG_CANDLE_HE = { D: "יומי", W: "שבועי", M: "חודשי" };
+    const candleSel = '<div class="cg-candle"><span class="muted" style="font-size:12px">נר:</span>' +
+      ["D", "W", "M"].map(c => '<button class="chip cg-candleb' + (c === cgCandle ? " on" : "") + '" data-cgcandle="' + c + '" title="סוג נר: ' + CG_CANDLE_HE[c] + '">' + CG_CANDLE_HE[c] + "</button>").join("") + "</div>";
+    modal("📊 תצוגת גרפים" + (opts.title ? " · " + opts.title : ""), '<div class="cg-bar">' + tfSel + candleSel + sortSel + dens + scaleBtn + favBtn + shotBtn + "</div>" + maBarHtml() + '<div class="cg-grid cg-' + cgDensity + '" id="cgGrid">' + cellsHtml(curRange) + "</div>", "chartgrid");
     const grid = $("#cgGrid");
     const scroller = document.querySelector(".modal.chartgrid");
 
@@ -612,7 +636,10 @@
           layout: { background: { type: "solid", color: "transparent" }, textColor: "#8a93a6", fontFamily: "Heebo,Rubik,sans-serif" },
           grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } },
           rightPriceScale: { borderColor: "rgba(255,255,255,.08)", mode: cgLogScale ? 1 : 0 },   // 1=logarithmic, 0=linear(arithmetic)
-          timeScale: { borderColor: "rgba(255,255,255,.08)", rightOffset: 5 },
+          // minBarSpacing tiny → the time scale is ALLOWED to compress a full multi-year series into a
+          // narrow grid cell. With LWC's default (.5px) it clamps bar-spacing and shows only the right
+          // slice, so some cells "lost" their older history (Adi: "העבר לא נמצא"). rightOffset keeps a margin.
+          timeScale: { borderColor: "rgba(255,255,255,.08)", rightOffset: 5, minBarSpacing: 0.04 },
           // mouse wheel ZOOMS (not pans) so it doesn't fight page scroll; drag to pan; dbl-click axis resets.
           handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
           // disable the built-in axis dbl-click reset (it only resets bar-spacing, glued right); we handle
@@ -621,17 +648,31 @@
           width: ph.clientWidth || 300, height: ph.clientHeight || 220,
         });
         const s = chart.addCandlestickSeries({ upColor: "#2dd47c", downColor: "#f6567a", borderVisible: false, wickUpColor: "#2dd47c", wickDownColor: "#f6567a" });
-        // every range renders DAILY candles (each candle = one day) — 1M..5Y show the last N daily bars.
-        const series = bars;                                             // full daily series (for MA seeding)
-        const nbars = _CG_NBARS[rangeKey] || series.length;
-        const startIdx = Math.max(0, series.length - nbars);
+        // The store is DAILY; render the chosen candle type (יומי/שבועי/חודשי) over the SAME lookback span.
+        const daily = bars;
+        const nbars = _CG_NBARS[rangeKey] || daily.length;
+        const spanStart = daily[Math.max(0, daily.length - nbars)][0];   // lookback start date — identical span for every candle type
+        const series = cgCandle === "W" ? _cgToWeekly(daily) : cgCandle === "M" ? _cgToMonthly(daily) : daily;   // full aggregated series (for MA seeding)
+        let startIdx = 0; while (startIdx < series.length - 1 && series[startIdx][0] < spanStart) startIdx++;
         const lwcData = series.slice(startIdx).map(b => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] }));
         s.setData(lwcData); _cgAddMAs(chart, series, startIdx); _cgFitRange(chart, lwcData.length, 5);
         // double-click ANYWHERE in the cell (date row, price axis, or the chart) → reset to the default
         // view: all bars + the 5-bar right margin, price autoscaled. A DOM listener on the container catches
         // clicks on the axis canvases too (chart.subscribeDblClick fires only inside the price pane).
         ph.addEventListener("dblclick", () => { try { _cgFitRange(chart, lwcData.length, 5); chart.priceScale("right").applyOptions({ autoScale: true }); } catch (e) {} });
-        if (window.ResizeObserver) { const ro = new ResizeObserver(() => { try { chart.applyOptions({ width: ph.clientWidth, height: ph.clientHeight }); } catch (e) {} }); ro.observe(ph); }
+        // Re-fit ONCE after the cell reports its real width. Lazy-loaded cells can be measured before layout
+        // settles → the first fit used a provisional width and left older history off-screen (the bug above).
+        // After that first correction we leave the user's own zoom/pan alone.
+        let _refit = false;
+        if (window.ResizeObserver) {
+          const ro = new ResizeObserver(() => {
+            try {
+              chart.applyOptions({ width: ph.clientWidth, height: ph.clientHeight });
+              if (!_refit && ph.clientWidth > 1) { _refit = true; _cgFitRange(chart, lwcData.length, 5); }
+            } catch (e) {}
+          });
+          ro.observe(ph);
+        }
         _cgCharts.push(chart);
       });
     }
@@ -677,6 +718,13 @@
       curRange = b.dataset.cgrange;
       if (grid) { _cgReset(); grid.innerHTML = cellsHtml(curRange); wireStars(grid); wireCharts(grid); observeGrid(); }
       document.querySelectorAll("[data-cgrange]").forEach(x => x.classList.toggle("on", x === b));
+    });
+    // candle-type selector (יומי/שבועי/חודשי) — re-aggregates the daily store and rebuilds the native charts
+    document.querySelectorAll("[data-cgcandle]").forEach(b => b.onclick = () => {
+      cgCandle = b.dataset.cgcandle;
+      try { localStorage.setItem("sn_cg_candle", cgCandle); } catch (e) {}
+      document.querySelectorAll("[data-cgcandle]").forEach(x => x.classList.toggle("on", x === b));
+      if (grid) { _cgReset(); grid.innerHTML = cellsHtml(curRange); wireStars(grid); wireCharts(grid); observeGrid(); }
     });
     // sort selector — re-orders the charts (like sorting the scanner table)
     { const ss = $("#cgSortSel"); if (ss) ss.onchange = () => { cgSort = ss.value; shown = cgSorted(); if (grid) { _cgReset(); grid.innerHTML = cellsHtml(curRange); wireStars(grid); wireCharts(grid); observeGrid(); } }; }

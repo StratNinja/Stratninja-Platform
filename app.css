@@ -2326,6 +2326,8 @@ html[data-theme="light"] .fav-alert-chip.fav-alert-stale { color:#64748b; backgr
 .cg-tfsel { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .cg-tfsel .cg-tfb { min-width: 30px; text-align: center; font-weight: 700; }
 .cg-dens { display: flex; align-items: center; gap: 6px; }
+.cg-candle { display: flex; align-items: center; gap: 5px; }
+.cg-candle .chip { min-width: 42px; text-align: center; font-weight: 700; }
 .cg-sort { display: flex; align-items: center; gap: 6px; }
 .cg-sort select { font-size: 12px; padding: 4px 8px; }
 .cg-dens .chip { min-width: 30px; text-align: center; }
