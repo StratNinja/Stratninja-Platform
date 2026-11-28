@@ -613,6 +613,15 @@
     modal("📊 תצוגת גרפים" + (opts.title ? " · " + opts.title : ""), '<div class="cg-bar">' + tfSel + candleSel + sortSel + dens + scaleBtn + favBtn + shotBtn + "</div>" + maBarHtml() + '<div class="cg-grid cg-' + cgDensity + '" id="cgGrid">' + cellsHtml(curRange) + "</div>", "chartgrid");
     const grid = $("#cgGrid");
     const scroller = document.querySelector(".modal.chartgrid");
+    // ⚠️ crosshair-offset fix: on ultra-wide screens redesign.css applies `body{zoom:.90}` (fit-to-screen).
+    // lightweight-charts' pointer→price hit-testing BREAKS under CSS zoom (crosshair lands ~10% off, left of
+    // the mouse — exactly the body-zoom factor). Counter the inherited zoom on THIS modal only so the native
+    // charts render at net zoom 1.0 (identical to a normal screen, where they work). Scoped here → no other
+    // modal/page is touched. Adaptive: reads the live body zoom, so it self-corrects if the factor ever changes.
+    try {
+      const _bz = parseFloat(getComputedStyle(document.body).zoom) || 1;
+      if (scroller && _bz && Math.abs(_bz - 1) > 0.001) scroller.style.zoom = String(1 / _bz);
+    } catch (e) {}
 
     // ---- lazy chart loading: each chart loads the moment its cell scrolls into view ----
     // Visible charts load IN PARALLEL (no artificial stagger) — the first iframe downloads the
