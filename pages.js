@@ -648,6 +648,7 @@
     const chart = LWC.createChart(host, {
       layout: { background: { type: "solid", color: "transparent" }, textColor: "#8a93a6", fontFamily: "Heebo,Rubik,sans-serif" },
       grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } },
+      crosshair: { mode: 0 },   // 0=Normal (free cursor, no magnet to candles); 1=Magnet (default)
       rightPriceScale: { borderColor: "rgba(255,255,255,.08)", mode: log ? 1 : 0 },   // 1=logarithmic, 0=linear
       timeScale: { borderColor: "rgba(255,255,255,.08)", rightOffset: 4, minBarSpacing: 0.04, timeVisible: true },
       handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
@@ -806,6 +807,7 @@
         const chart = LWC.createChart(ph, {
           layout: { background: { type: "solid", color: "transparent" }, textColor: "#8a93a6", fontFamily: "Heebo,Rubik,sans-serif" },
           grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } },
+          crosshair: { mode: 0 },   // 0=Normal (free cursor, no magnet to candles); 1=Magnet (default)
           rightPriceScale: { borderColor: "rgba(255,255,255,.08)", mode: cgLogScale ? 1 : 0 },   // 1=logarithmic, 0=linear(arithmetic)
           // minBarSpacing tiny → the time scale is ALLOWED to compress a full multi-year series into a
           // narrow grid cell. With LWC's default (.5px) it clamps bar-spacing and shows only the right
