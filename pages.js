@@ -10872,9 +10872,19 @@
     toks = toks.slice(-3);
     var hi = bvHi(cell), lo = bvLo(cell), o = cell.o, c = (price != null ? price : cell.o);
     var hiC = Math.max(hi, c), loC = Math.min(lo, c);   // clamp so a live close never spills past the wick
-    var bar2 = { h: hiC, l: loC, o: o, c: c }, prH, prL;
+    var prH, prL;
     if (cell.ph != null && cell.pl != null) { prH = cell.ph; prL = cell.pl; }
     else { var sp = bvSynthPrior(hiC, loC, cell.t); prH = sp.prH; prL = sp.prL; }
+    // Keep the DRAWN bar consistent with the server-declared Strat type: a stale/bad live price must NEVER
+    // poke the wick past a prior-extreme line in a way that contradicts the badge — e.g. GDX weekly is type 1
+    // (inside: real high 78.84 < prior high 79.24) but a bad live quote 80.13 made max(hi,c) draw it ABOVE the
+    // prior-high line → looked like a 2U. Only applies when we have REAL ph/pl; the synth path is self-consistent.
+    if (cell.ph != null && cell.pl != null) {
+      if (cell.t === "1" || cell.t === "2D") hiC = hi;   // declared NOT to break the prior high → keep the real recorded high
+      if (cell.t === "1" || cell.t === "2U") loC = lo;   // declared NOT to break the prior low  → keep the real recorded low
+      c = Math.min(Math.max(c, loC), hiC);               // body close stays within the (now type-consistent) wick
+    }
+    var bar2 = { h: hiC, l: loC, o: Math.min(Math.max(o, loC), hiC), c: c };
     var b1 = bvBody(prH, prL, toks[1]), bar1 = { h: prH, l: prL, o: b1.o, c: b1.c };
     var p0 = bvPrevOf(prH, prL, toks[1]);   // place bar0 so bar1 reads as its real type (e.g. a "1" sits INSIDE bar0)
     var body0 = bvBody(p0.h, p0.l, toks[0]), bar0 = { h: p0.h, l: p0.l, o: body0.o, c: body0.c };
