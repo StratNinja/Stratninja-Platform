@@ -54,7 +54,9 @@ function signToken(sub) {
   if (!pem || !KEY_ID) return null;
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: "RS256", kid: KEY_ID };
-  const payload = { sub: sub, kid: KEY_ID, exp: now + DL_TTL_SEC, nbf: now - 10 };
+  // downloadable:true is REQUIRED for the /downloads/*.mp4 endpoint of a gated (requireSignedURLs)
+  // video — a plain playback token is rejected by Cloudflare with 403 on the download URL.
+  const payload = { sub: sub, kid: KEY_ID, exp: now + DL_TTL_SEC, nbf: now - 10, downloadable: true };
   const signingInput = b64url(JSON.stringify(header)) + "." + b64url(JSON.stringify(payload));
   try {
     const key = crypto.createPrivateKey(pem);
