@@ -216,7 +216,7 @@ async function autoStopStaleYouTube(reconciledInput, offlineMs) {
   if (!CF_AUTO) return;
   if (!(offlineMs >= YT_STOP_GRACE_MS)) return;
   if (inputVisibility(reconciledInput) !== "public") return;
-  const lo = new Date(Date.now() - 6 * 3600000).toISOString();
+  const lo = new Date(Date.now() - 24 * 3600000).toISOString();   // 24h backstop: catch a stale broadcast even if the reconcile poke was down (server outage) when the feed ended
   const rows = await sb("scheduled_lives?select=id,youtube_broadcast_id&visibility=eq.public" +
     "&status=in.(live,ended)&youtube_broadcast_id=not.is.null&scheduled_start=gte." + encodeURIComponent(lo) + "&limit=10")
     .then(r => r.json()).catch(() => []);
