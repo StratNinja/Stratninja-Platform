@@ -211,7 +211,7 @@ async function endFinishedLives(reconciledInput, inputIsLive) {
 // recording (transition→complete, not delete). Best-effort; idempotent (clears youtube_broadcast_id once
 // stopped, and ytCompleteBroadcast re-checks state, so it never double-acts). Public input only — the
 // grace is measured from the public offline flip; community lives use the manual "סיים" button.
-const YT_STOP_GRACE_MS = 4 * 60000;
+const YT_STOP_GRACE_MS = 2 * 60000;   // 2min: closes the YouTube broadcast fast after the feed stops, while still tolerating a brief OBS/network reconnect (was 4min — too long, felt like a "ghost live")
 async function autoStopStaleYouTube(reconciledInput, offlineMs) {
   if (!CF_AUTO) return;
   if (!(offlineMs >= YT_STOP_GRACE_MS)) return;
