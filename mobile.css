@@ -1,0 +1,92 @@
+/* StratNinja — mobile app shell (≤820px ONLY).
+ * Every rule here is inside the max-width media query AND scoped to html.sn-mobile (set by mobile.js),
+ * so the desktop website UI is never affected. */
+@media (max-width: 820px) {
+  html.sn-mobile { --sn-tabbar-h: 62px; -webkit-tap-highlight-color: transparent; }
+
+  /* --- the narrow icon rail is replaced by the bottom tab bar --- */
+  html.sn-mobile body.in-app .scanner-app > .sidebar { display: none !important; }
+  html.sn-mobile body.in-app .scanner-app .main { padding-bottom: calc(var(--sn-tabbar-h) + env(safe-area-inset-bottom, 0px) + 16px) !important; }
+  html.sn-mobile body.in-app .main { padding-inline: 12px !important; }
+
+  /* --- top strip: sticky app header, respects the notch --- */
+  html.sn-mobile body.in-app .top-strip {
+    margin-inline: -12px; padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px;
+    background: var(--bg, #0f1420); border-bottom: 1px solid var(--line, rgba(255,255,255,.08));
+  }
+
+  /* --- iOS: inputs below 16px make Safari zoom in on focus --- */
+  html.sn-mobile input:not([type=checkbox]):not([type=radio]):not([type=range]),
+  html.sn-mobile select, html.sn-mobile textarea { font-size: 16px !important; }
+
+  /* --- bottom tab bar --- */
+  html.sn-mobile body.in-app .sn-tabbar { display: flex; }
+  .sn-tabbar {
+    display: none; position: fixed; inset-inline: 0; bottom: 0; z-index: 4500;
+    height: calc(var(--sn-tabbar-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: rgba(13, 18, 28, .94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(255, 255, 255, .08); direction: rtl;
+  }
+  html[data-theme="light"] .sn-tabbar { background: rgba(255, 255, 255, .95); border-top-color: rgba(0, 0, 0, .08); }
+  .sn-tab {
+    flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    background: none; border: 0; padding: 6px 2px 4px; color: var(--muted, #8b96a8); font: inherit; cursor: pointer;
+    position: relative; touch-action: manipulation;
+  }
+  .sn-tab-ico { font-size: 21px; line-height: 1; filter: grayscale(.85); opacity: .75; transition: transform .15s, filter .15s, opacity .15s; }
+  .sn-tab-lbl { font-size: 11.5px; font-weight: 600; letter-spacing: -.1px; }
+  .sn-tab.on { color: var(--accent, #17c08a); }
+  .sn-tab.on .sn-tab-ico { filter: none; opacity: 1; transform: translateY(-1px) scale(1.08); }
+  .sn-tab.on::before {
+    content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px;
+    background: var(--accent, #17c08a);
+  }
+  .sn-tab:active .sn-tab-ico { transform: scale(.9); }
+  .sn-tab-dot { position: absolute; top: 7px; left: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: #ff4d5e; display: none; }
+  .sn-tab-dot.on { display: block; }
+
+  /* --- "עוד" bottom sheet --- */
+  .sn-sheet { position: fixed; inset: 0; z-index: 4600; pointer-events: none; direction: rtl; }
+  .sn-sheet.open { pointer-events: auto; }
+  .sn-sheet-bg { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); opacity: 0; transition: opacity .2s; }
+  .sn-sheet.open .sn-sheet-bg { opacity: 1; }
+  .sn-sheet-panel {
+    position: absolute; inset-inline: 0; bottom: 0; max-height: 82vh; display: flex; flex-direction: column;
+    background: var(--panel, #151b28); border-radius: 20px 20px 0 0; border-top: 1px solid rgba(255, 255, 255, .08);
+    padding-bottom: calc(var(--sn-tabbar-h) + env(safe-area-inset-bottom, 0px));
+    transform: translateY(100%); transition: transform .26s cubic-bezier(.2, .8, .2, 1);
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, .45);
+  }
+  .sn-sheet.open .sn-sheet-panel { transform: translateY(0); }
+  .sn-sheet-grip { width: 42px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .22); margin: 10px auto 4px; flex: none; }
+  .sn-sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 14px 14px; }
+  .sn-sheet-sec h4 { margin: 14px 4px 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted, #8b96a8); opacity: .8; }
+  .sn-sheet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .sn-tile {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 78px; padding: 10px 6px; border-radius: 14px; cursor: pointer; font: inherit;
+    background: var(--panel2, #1b2232); border: 1px solid var(--line, rgba(255, 255, 255, .07)); color: var(--ink, #e8edf5);
+    touch-action: manipulation;
+  }
+  .sn-tile:active { transform: scale(.96); }
+  .sn-tile.on { border-color: var(--accent, #17c08a); background: var(--accentbg, rgba(23, 192, 138, .12)); }
+  .sn-tile-ico { font-size: 24px; line-height: 1; }
+  .sn-tile-lbl { font-size: 12.5px; font-weight: 600; text-align: center; line-height: 1.25; }
+  .sn-tile-badge { position: absolute; top: 6px; left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ff4d5e; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; }
+  .sn-sheet-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line, rgba(255, 255, 255, .07)); display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .sn-sheet-user { display: flex; align-items: center; gap: 10px; width: 100%; }
+  .sn-sheet-user img { width: 34px; height: 34px; border-radius: 50%; }
+  .sn-sheet-user .uname { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sn-sheet-foot .social-row { display: flex; gap: 14px; justify-content: center; }
+  html.sn-sheet-open, html.sn-sheet-open body { overflow: hidden; }
+
+  /* --- floating widgets must sit ABOVE the tab bar, not under it --- */
+  html.sn-mobile body.in-app #backTop { bottom: calc(var(--sn-tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px) !important; }
+  html.sn-mobile body.in-app .ss-announce { bottom: calc(var(--sn-tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px) !important; }
+  html.sn-mobile body.in-app .ath-celeb { bottom: calc(var(--sn-tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px) !important; }
+  html.sn-mobile body.in-app #a11yPanel { bottom: calc(var(--sn-tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px) !important; }
+}
+@media (max-width: 820px) and (prefers-reduced-motion: reduce) {
+  .sn-sheet-panel, .sn-sheet-bg, .sn-tab-ico { transition: none !important; }
+}

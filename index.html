@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>StratNinja — סורק ויומן מסחר</title>
 <link rel="icon" type="image/png" href="ninja-icon.png?v=4">
 <link rel="apple-touch-icon" href="ninja-icon.png?v=4">
@@ -10,6 +10,10 @@
 <link rel="manifest" href="/manifest.json">
 <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); }); }</script>
 <meta name="theme-color" content="#0f1420">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="StratNinja">
 <meta name="description" content="סקירת שוק בזמן אמת, סורק תבניות The Strat, סקטורים, גאפרים ויומן מסחר אישי — הכל במקום אחד. StratNinja.">
 <link rel="canonical" href="https://stratninja.win/">
 <!-- Open Graph (link preview card on WhatsApp / Discord / Telegram / Facebook) -->
@@ -42,7 +46,8 @@
 <link rel="stylesheet" href="landing.css">
 <link rel="stylesheet" href="app.css?v=1005u">
 <link rel="stylesheet" href="share-fonts.css"><!-- embedded Heebo+Inter for share-card PNGs (html2canvas) -->
-<link rel="stylesheet" href="redesign.css?v=1026a"><!-- 2026-09 business/pro makeover: typography scale, grouped nav, spacious tables. ?v bumped each deploy to bust stale CSS cache -->
+<link rel="stylesheet" href="redesign.css?v=1026a">
+<link rel="stylesheet" href="mobile.css?v=1"><!-- phone-only app shell (bottom tab bar + "more" sheet); every rule is inside @media (max-width:820px) → desktop unaffected --><!-- 2026-09 business/pro makeover: typography scale, grouped nav, spacious tables. ?v bumped each deploy to bust stale CSS cache -->
 <!-- theme: apply saved light/dark BEFORE paint (no flash) + global toggle -->
 <script>
 (function(){var d=document.documentElement;d.setAttribute('data-pal','pro');try{if(localStorage.getItem('sn_theme')==='light')d.setAttribute('data-theme','light');}catch(e){}})();/* "pro" (futuristic) is now THE site look — forced for everyone; palette toggle removed 2026-11-01 */
@@ -284,6 +289,7 @@ document.addEventListener('DOMContentLoaded',snUpdateThemeLabel);
 <script src="cloudsync.js"></script>
 <script src="legal.js"></script>
 <script src="a11y.js"></script>
+<script src="mobile.js?v=1"></script>
 
 <!-- floating Hebrew news feed (opens from the sidebar; app pages) -->
 <div id="newsFeed" class="news-feed hidden" aria-live="polite"></div>
