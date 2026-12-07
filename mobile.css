@@ -90,3 +90,42 @@
 @media (max-width: 820px) and (prefers-reduced-motion: reduce) {
   .sn-sheet-panel, .sn-sheet-bg, .sn-tab-ico { transition: none !important; }
 }
+
+/* ===== fit-to-screen fixes: nothing on a page may be wider than the phone (that is what forced pinch-zoom) ===== */
+@media (max-width: 820px) {
+  /* price ticker: one horizontal swipeable row instead of a 5-row stack that ate a quarter of the screen */
+  html.sn-mobile body.in-app .top-strip { flex-wrap: nowrap; }
+  html.sn-mobile body.in-app #liveTicker {
+    flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    gap: 14px !important; padding: 7px 10px !important; flex-direction: row !important;
+  }
+  html.sn-mobile body.in-app #liveTicker::-webkit-scrollbar { display: none; }
+  html.sn-mobile body.in-app #liveTicker > * { flex: 0 0 auto; }
+  html.sn-mobile body.in-app #liveTicker .lt-item { font-size: 13.5px !important; }
+
+  /* generic guards: grid/flex children may shrink, media + form fields never exceed their box */
+  html.sn-mobile body.in-app #page, html.sn-mobile body.in-app #journalContainer { max-width: 100%; min-width: 0; }
+  html.sn-mobile body.in-app :is(#page, #journalContainer) :is(.card, .panel) { max-width: 100%; min-width: 0; box-sizing: border-box; }
+  html.sn-mobile body.in-app :is(#page, #journalContainer) img,
+  html.sn-mobile body.in-app :is(#page, #journalContainer) video,
+  html.sn-mobile body.in-app :is(#page, #journalContainer) iframe,
+  html.sn-mobile body.in-app :is(#page, #journalContainer) canvas { max-width: 100%; }
+  html.sn-mobile body.in-app :is(#page, #journalContainer) :is(input, select, textarea) { max-width: 100%; min-width: 0; box-sizing: border-box; }
+
+  /* תנועה אלגוריתמית: cards were min 430px wide → one full-width column */
+  html.sn-mobile body.in-app .bv-board { grid-template-columns: minmax(0, 1fr) !important; }
+  html.sn-mobile body.in-app .bv-card { min-width: 0; }
+  html.sn-mobile body.in-app .bv-sbar { min-width: 0; }
+
+  /* מחשבון פוזיציה: let the 2-col rows shrink */
+  html.sn-mobile body.in-app :is(.pc-grid, .pc-row2, .pc-row3, .pc-stats) > * { min-width: 0; }
+  html.sn-mobile body.in-app .pc-seg { flex-wrap: wrap; }
+  html.sn-mobile body.in-app .pc-seg-b { min-width: 0; }
+}
+
+/* יומן מסחר: the 7 tabs overflowed off-screen → one swipeable row */
+@media (max-width: 820px) {
+  html.sn-mobile body.in-app #journalContainer .tabs { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  html.sn-mobile body.in-app #journalContainer .tabs::-webkit-scrollbar { display: none; }
+  html.sn-mobile body.in-app #journalContainer .tabs > * { flex: 0 0 auto; white-space: nowrap; }
+}
