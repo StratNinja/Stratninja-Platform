@@ -7531,7 +7531,11 @@
         if (techState.chgMax !== "" && cg > parseFloat(techState.chgMax)) return false;
       }
       for (let i = 0; i < tfs.length; i++) {
-        const c = t[tfs[i]] || t.D;
+        // intraday TFs carry their OWN cells. When a row has no cell for the chosen intraday TF it must be
+        // EXCLUDED — the old `|| t.D` fallback silently matched the row on its DAILY pattern, false-including
+        // tickers that have no intraday data at all. Daily-group TFs keep the t.D safety net (those cells exist).
+        const c = t[tfs[i]] || (INTRADAY_TFS.indexOf(tfs[i]) >= 0 ? null : t.D);
+        if (!c) return false;
         // sequence builder (C2 ← C1 ← CC): match the last-3 DIRECTIONAL bar types (seq3d). Empty cell = wildcard.
         if (seqActive()) {
           const q = scanState.seq;
@@ -7574,9 +7578,12 @@
             if (scanState.ifcType.indexOf(refType) < 0) return false;
           }
         }
+        // non-directional last-3 seq. Daily+ cells carry seq3 ("2-1-2"); intraday cells carry only seq3d
+        // ("2U-1-2D") → fold direction out (2U/2D → 2) so broad/combo patterns match on intraday too.
+        const _ndseq = c.seq3 || (c.seq3d || "").replace(/2[UD]/g, "2");
         if (scanState.broad === "1-1") {
           // double inside — the last TWO bars are both inside (1). coiled consolidation before a breakout.
-          const sq = (c.seq3 || "").split("-");
+          const sq = _ndseq.split("-");
           if (sq.length < 2 || sq[sq.length - 1] !== "1" || sq[sq.length - 2] !== "1") return false;
         } else if (scanState.broad !== "off") {
           if (scanState.broad === "any" || scanState.broad === "up" || scanState.broad === "down") {
@@ -7584,7 +7591,7 @@
             if (scanState.broad === "any" && !br) return false;
             if ((scanState.broad === "up" || scanState.broad === "down") && br !== scanState.broad) return false;
           } else {   // combo pattern — 2-bar (3-2) or 3-bar (2-1-2), matched at the END of the last-3 sequence
-            const p = scanState.broad.split("-"), sq = (c.seq3 || "").split("-");
+            const p = scanState.broad.split("-"), sq = _ndseq.split("-");
             if (sq.length < 3) return false;
             const n = p.length;                                         // pattern length (2 or 3)
             const inf = scanState.inforce;                              // "off" | "up" | "down" | true(legacy=any)
