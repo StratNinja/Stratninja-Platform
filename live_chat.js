@@ -95,7 +95,7 @@
       ".lc-empty{color:var(--muted);font-size:13.5px;text-align:center;padding:18px 0}",
       ".lc-form{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}",
       ".lc-form input{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:9px 12px;font-family:inherit;font-size:14px}",
-      ".lc-form button{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:0 16px;font-weight:800;cursor:pointer}",
+      ".lc-form button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:9px;padding:0 16px;font-weight:800;cursor:pointer}",
       ".lc-login{padding:12px 14px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:13.5px}",
       ".lc-login a{color:var(--accent);font-weight:800;cursor:pointer;text-decoration:none}",
     ].join("");

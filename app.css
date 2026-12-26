@@ -197,7 +197,7 @@ html, body, button, input, select, textarea, h1, h2, h3, h4, h5, h6,
 .chip { background:var(--panel2); color:var(--muted); border:1px solid var(--line); border-radius:8px;
   padding:7px 12px; font-size:13px; cursor:pointer; }
 .chip:hover { border-color:#3a4150; color:var(--ink); }
-.chip.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.chip.on { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
 .chip.preset { background:rgba(23,192,138,.12); border-color:rgba(23,192,138,.4); color:var(--ink); font-weight:600; }
 .chip.preset:hover { background:rgba(23,192,138,.22); border-color:var(--accent); color:#fff; }
 .fgrp select, .fgrp input { background:var(--bg); color:var(--ink); border:1px solid var(--line);
@@ -357,11 +357,11 @@ html, body, button, input, select, textarea, h1, h2, h3, h4, h5, h6,
   box-shadow:0 10px 28px rgba(0,0,0,.45); padding:4px; }
 .combo-list.hidden { display:none; }
 .combo-opt { padding:7px 10px; border-radius:6px; font-size:13px; cursor:pointer; white-space:nowrap; color:var(--ink); }
-.combo-opt:hover { background:var(--accent); color:#fff; }
+.combo-opt:hover { background:var(--accent); color:var(--accent-ink); }
 .combo-opt.sel { background:rgba(23,192,138,.18); }
 /* multi-select combo: checkbox rows + a clear action */
 .combo-opt-m { display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:6px; font-size:13px; cursor:pointer; white-space:nowrap; color:var(--ink); }
-.combo-opt-m:hover { background:var(--accent); color:#fff; }
+.combo-opt-m:hover { background:var(--accent); color:var(--accent-ink); }
 .combo-opt-m.on { background:rgba(23,192,138,.18); }
 .combo-opt-m .cbx { font-size:14px; line-height:1; color:var(--muted); }
 .combo-opt-m.on .cbx { color:#8fe3c1; }
@@ -2398,7 +2398,7 @@ html[data-theme="light"] .fav-alert-chip.fav-alert-stale { color:#64748b; backgr
   background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); transition: .15s; }
 .guide-btn:hover { border-color: var(--accent); transform: translateY(-1px); background: rgba(12,145,96,.14); }
 .guide-btn .gb-q { position: absolute; top: -5px; inset-inline-end: -5px; width: 15px; height: 15px; border-radius: 50%;
-  background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  background: var(--accent); color: var(--accent-ink); font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 
 /* ===== MA filter plain-language hint ===== */
 .ma-hint { margin-top: 6px; font-size: 11.5px; line-height: 1.5; color: var(--muted); max-width: 340px; }

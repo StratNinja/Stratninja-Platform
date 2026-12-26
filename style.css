@@ -38,10 +38,10 @@ html[data-pal="green"][data-theme="light"]{
    Tokens only here; the glass/glow polish (scoped to .scanner-app so it never touches the off-body share-card
    render nodes) lives at the end of this file. ===== */
 html[data-pal="pro"]{
-  --bg:#050505; --panel:#0d0d0f; --panel2:#141418; --cell:#141418; --line:#2a2415;   /* ELITE gold/black (2026-12-26) */
+  --bg:#050505; --panel:#0d0d0f; --panel2:#141418; --cell:#141418; --line:#26262c;   /* ELITE gold/black (2026-12-26); neutral-gray line (2026-12-27) */
   --green:#26a69a; --greenbg:rgba(38,166,154,.16); --greenbd:rgba(38,166,154,.5);   /* TradingView pair (Adi 2026-11-01) — DATA, unchanged */
   --red:#ef5350; --redbg:rgba(239,83,80,.16); --redbd:rgba(239,83,80,.5);           /* TradingView pair — DATA, unchanged */
-  --ink:#f5f0e0; --muted:#a89f8d; --accent:#d4af37; --accent-ink:#050505; --accentbg:rgba(212,175,55,.13); --gold-lt:#f5d67b;
+  --ink:#f3f1ec; --muted:#9a9aa6; --accent:#d4af37; --accent-ink:#050505; --accentbg:rgba(212,175,55,.13); --gold-lt:#f5d67b;
   --soft:rgba(255,255,255,.05); --soft2:rgba(255,255,255,.028);
   --panelbd:rgba(212,175,55,.16);
   --panelsh:0 22px 55px rgba(0,0,0,.55), 0 0 0 1px rgba(212,175,55,.05);
@@ -178,7 +178,7 @@ tr:last-child td{border-bottom:none}
 .trades-aggbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;background:var(--accentbg);border-radius:8px}
 .agg-toggle{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;font-weight:600}
 .agg-toggle input{width:16px;height:16px;cursor:pointer;accent-color:var(--accent)}
-.agg-badge{display:inline-block;font-size:10.5px;font-weight:800;background:var(--accent);color:#fff;border-radius:6px;padding:1px 6px;vertical-align:middle}
+.agg-badge{display:inline-block;font-size:10.5px;font-weight:800;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:1px 6px;vertical-align:middle}
 .yearly-table th,.yearly-table td{text-align:center;padding:7px 9px;font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .yearly-table tfoot td{border-top:2px solid var(--line);padding-top:9px}
 .yearly-table td.pos{color:#4fe39b}.yearly-table td.neg{color:#ff6b7a}
@@ -221,7 +221,7 @@ tr:last-child td{border-bottom:none}
 /* manual-entry wizard step indicator */
 .wiz-steps{display:flex;align-items:center;gap:8px;margin:0 0 16px;justify-content:center}
 .wiz-steps .wiz-dot{font-size:12px;font-weight:700;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 14px}
-.wiz-steps .wiz-dot.on{color:#fff;background:var(--accent);border-color:transparent}
+.wiz-steps .wiz-dot.on{color:var(--accent-ink);background:var(--accent);border-color:transparent}
 .wiz-steps .wiz-dot.done{color:var(--accent);border-color:var(--accent)}
 .wiz-steps .wiz-arrow{color:var(--muted);font-size:13px}
 
