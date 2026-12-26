@@ -99,24 +99,37 @@ document.addEventListener('DOMContentLoaded',snUpdateThemeLabel);
   @media(max-width:600px){.ss-home{flex-direction:column;text-align:center;align-items:stretch}}
 </style>
 <!-- YouTube outage banner removed 2026-10-23 — the channel was reinstated and is live again. -->
-<div id="ssAnnounce" class="ss-announce" role="status" style="display:none">
-  <button class="ss-x" id="ssX" type="button" aria-label="סגור">✕</button>
-  <div class="ss-ico">🎓</div>
-  <div class="ss-body">
-    <b>חדש: Strat School</b>
-    <span>בית הספר של StratNinja ללימוד שיטת הסטראט בעברית — שיעורים, תרשימים ותרגול. חינם.</span>
-    <a href="https://school.stratninja.win" target="_blank" rel="noopener" class="ss-cta">כניסה ל-Strat School →</a>
+<!-- ELITE upgrade / scanners-pause notice (added 2026-12-26) — replaces the floating Strat School promo; the school is still promoted on the landing via .ss-home -->
+<style>
+  .elite-notice{position:fixed;bottom:16px;left:14px;z-index:4000;max-width:352px;display:flex;gap:12px;align-items:flex-start;background:linear-gradient(180deg,#17150e,#100f0b);color:#f3f1ea;border:1.5px solid rgba(212,175,55,.55);border-radius:16px;padding:14px 16px 14px 34px;box-shadow:0 14px 40px rgba(0,0,0,.6);font-family:Heebo,Rubik,sans-serif;direction:rtl;text-align:right}
+  .elite-notice .en-ico{font-size:26px;line-height:1.1}
+  .elite-notice .en-body{display:flex;flex-direction:column;gap:5px;font-size:12.8px;line-height:1.55;color:#cfcabb}
+  .elite-notice .en-body b{font-size:14.5px;color:#d4af37;letter-spacing:.2px}
+  .elite-notice .en-cont{color:#ece7d8}
+  .elite-notice .en-cta{margin-top:8px;display:inline-block;background:linear-gradient(180deg,#e2c454,#c9a637);color:#1a1405;font-weight:800;text-decoration:none;padding:8px 15px;border-radius:10px;font-size:13px;align-self:flex-start;box-shadow:0 4px 14px rgba(212,175,55,.28)}
+  .elite-notice .en-x{position:absolute;top:6px;left:9px;background:transparent;border:none;color:rgba(255,255,255,.6);font-size:15px;cursor:pointer;line-height:1}
+  @media(max-width:600px){.elite-notice{left:8px;right:8px;bottom:10px;max-width:none}}
+</style>
+<div id="eliteNotice" class="elite-notice" role="status" style="display:none">
+  <button class="en-x" id="enX" type="button" aria-label="סגור">✕</button>
+  <div class="en-ico">🛠️</div>
+  <div class="en-body">
+    <b>האתר עובר שדרוג ELITE</b>
+    <span class="en-cont">מ־2 בינואר 2027 הסורקים הציבוריים נסגרים זמנית. רישיון הנתונים יקר מדי כרגע, וייפתח מחדש כשהקהילה תגדל.</span>
+    <span>בית הספר, הדיסקורד והיוטיוב ממשיכים כרגיל.</span>
+    <span>רוצים לעזור לנו לפתוח מחדש?</span>
+    <a href="https://www.patreon.com/14520383/join" target="_blank" rel="noopener" class="en-cta">הצטרפו לקהילה ←</a>
   </div>
 </div>
 <script>
   (function () {
-    var el = document.getElementById("ssAnnounce"); if (!el) return;
-    var KEY = "sn_strat_school_announce_v1";
+    var el = document.getElementById("eliteNotice"); if (!el) return;
+    var KEY = "sn_elite_notice_v1";
     try { if (localStorage.getItem(KEY) === "dismissed") return; } catch (e) {}
     el.style.display = "flex";
     function hide(remember) { el.style.display = "none"; if (remember) { try { localStorage.setItem(KEY, "dismissed"); } catch (e) {} } }
-    var x = document.getElementById("ssX"); if (x) x.onclick = function () { hide(true); };
-    var cta = el.querySelector(".ss-cta"); if (cta) cta.addEventListener("click", function () { hide(true); });
+    var x = document.getElementById("enX"); if (x) x.onclick = function () { hide(true); };
+    var cta = el.querySelector(".en-cta"); if (cta) cta.addEventListener("click", function () { hide(true); });
   })();
 </script>
 
