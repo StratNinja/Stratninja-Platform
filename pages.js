@@ -1762,7 +1762,7 @@
       '<div class="em-hero"><div class="em-htx">' +
           '<div class="em-eye">סקירת שוק · The Strat</div>' +
           '<h1>רוחב השוק ' + headTone + ', בהובלת <b>' + escHtml(topSecHe) + '</b>' + (weakSecHe ? ' <span class="em-h1sep">·</span> בפיגור <b style="color:#ff6b7a">' + escHtml(weakSecHe) + '</b>' : '') + '</h1>' +
-          '<div class="em-sub">' + subT + ' · <b style="color:#2dd4bf">Ninja Insight:</b> ' + insTxt + '</div></div>' +
+          '<div class="em-sub">' + subT + ' · <b style="color:#d4af37">Ninja Insight:</b> ' + insTxt + '</div></div>' +
         '<div class="em-big"><div class="n num">' + up + '<small>/' + total + '</small></div><div class="cap">מניות מעל הפתיחה</div></div></div>' +
       idxRow +
       '<div class="em-state">' +
@@ -6011,7 +6011,7 @@
     el.style.cssText = "position:fixed;left:-9999px;top:0;z-index:-1;width:1080px;box-sizing:border-box;background:#0B1020;padding:44px;font-family:Heebo,Arial,sans-serif;direction:rtl;";
     el.innerHTML =
       '<div style="display:flex;align-items:center;gap:18px;margin-bottom:26px">' +
-        '<div style="flex:1;text-align:right"><div style="font:900 44px Heebo,Arial;color:#fff">StratNinja <span style="color:#2dd4bf">Scanner</span></div>' +
+        '<div style="flex:1;text-align:right"><div style="font:900 44px Heebo,Arial;color:#fff">StratNinja <span style="color:#d4af37">Scanner</span></div>' +
         '<div style="font:600 24px Heebo,Arial;color:#8a93a6;margin-top:3px">The Strat · רוחב השוק' + (upd ? ' · עודכן ' + upd : "") + '</div></div>' + photo + '</div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:24px;background:linear-gradient(135deg,rgba(45,212,191,.09),rgba(13,20,36,.3));border:1px solid #223049;border-radius:22px;padding:28px 32px;margin-bottom:26px">' +
         '<div style="text-align:right;min-width:0">' +
@@ -6651,7 +6651,7 @@
     el.style.cssText = "position:fixed;left:-9999px;top:0;z-index:-1;width:1080px;box-sizing:border-box;background:#0B1020;padding:46px;font-family:Heebo,Arial,sans-serif;direction:rtl;";
     el.innerHTML =
       '<div style="display:flex;align-items:center;gap:18px;margin-bottom:20px">' +
-        '<div style="flex:1;text-align:right"><div style="font:900 42px Heebo,Arial;color:#fff">StratNinja <span style="color:#2dd4bf">Scanner</span></div>' +
+        '<div style="flex:1;text-align:right"><div style="font:900 42px Heebo,Arial;color:#fff">StratNinja <span style="color:#d4af37">Scanner</span></div>' +
         '<div style="font:600 23px Heebo,Arial;color:#8a93a6;margin-top:3px">The Strat · התראת סריקה</div></div>' + photo + '</div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">' +
         '<span style="font:800 26px Heebo,Arial;color:#ff6b7a;background:rgba(255,107,122,.12);border:1px solid rgba(255,107,122,.35);padding:8px 22px;border-radius:999px">🔔 התראה חדשה</span>' +
