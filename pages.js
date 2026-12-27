@@ -690,7 +690,7 @@
   // ---- scanner chart-grid view (TradingView-style, filtered symbols at the selected TF) ----
   const CG_IV = { D: "D", W: "W", M: "M", Q: "3M", Y: "12M", "15m": "15", "30m": "30", "60m": "60", "65m": "65", "2H": "120", "130m": "130", "3H": "180", "195m": "195", "4H": "240" };
   const CG_TF_HE = { D: "יומי", W: "שבועי", M: "חודשי", Q: "רבעוני", Y: "שנתי" };
-  function openScannerGrid() { openChartGrid(sortRows(filterRows(scanRowsView())), {}); }   // respect live/yesterday view
+  function openScannerGrid() { openChartGrid(scanDisplayRows(), {}); }   // same order as the table (sort + ⭐ favorites-on-top)
   // generic chart-grid: takes a list of rows ({sym, price, chg, name/ind/sector}) and shows them as a TV grid
   function openChartGrid(rows, opts) {
     opts = opts || {};
@@ -6771,6 +6771,17 @@
       return dir * (va - vb);
     });
   }
+  // The EXACT row order the scanner table renders: active sort + the "⭐ favorites on top" partition.
+  // Both the table render AND the 📋 copy button go through this, so the clipboard order can never
+  // drift from what's on screen again (the copy used to apply the sort but miss the favTop partition).
+  function scanDisplayRows() {
+    let rows = sortRows(filterRows(scanRowsView()));
+    if (scanState.favTop && window.Prefs) {
+      const fav = rows.filter(t => window.Prefs.isFav(t.sym)), rest = rows.filter(t => !window.Prefs.isFav(t.sym));
+      if (fav.length) rows = fav.concat(rest);
+    }
+    return rows;
+  }
   function onSortClick(col) {
     if (scanSort.col === col) scanSort.dir *= -1;
     else { scanSort.col = col; scanSort.dir = col === "sym" ? 1 : -1; }  // numbers high→low first
@@ -7337,12 +7348,7 @@
 
     const techOn = techActive();
     const maLabel = techState.maType + techState.maPeriod;
-    let rows = sortRows(filterRows(all));
-    // ★ "favorites on top": stable-partition the (already sorted) rows so starred symbols rise to the head
-    if (scanState.favTop && window.Prefs) {
-      const fav = rows.filter(t => window.Prefs.isFav(t.sym)), rest = rows.filter(t => !window.Prefs.isFav(t.sym));
-      if (fav.length) rows = fav.concat(rest);
-    }
+    let rows = scanDisplayRows();   // active sort + ⭐ favorites-on-top (shared with the 📋 copy button)
     const CAP = 300;
     const shown = rows.slice(0, CAP);
     const dmapKey = _dmapKey(techState.maType);
@@ -7972,7 +7978,7 @@
     if (grid) grid.onclick = () => openScannerGrid();
     const copy = $("#scanCopy");
     if (copy) copy.onclick = () => {
-      const rows = sortRows(filterRows(scanRowsView()));   // copy in DISPLAYED order + respect the live/yesterday view
+      const rows = scanDisplayRows();   // copy in the EXACT displayed order (active sort + ⭐ favorites-on-top)
       const syms = rows.map(t => t.sym).join(", ");
       const orig = copy.textContent;
       copyToClipboard(syms, () => { copy.textContent = "✓ הועתקו " + rows.length; setTimeout(() => copy.textContent = orig, 1600); });
