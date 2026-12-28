@@ -2116,7 +2116,10 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
   --accent:#e3b23c; --gold-lt:#f3d58a; --green:#1ec773; --red:#f0556a;
   --greenbg:rgba(30,199,115,.16); --greenbd:rgba(30,199,115,.34); --redbg:rgba(240,85,106,.16); --redbd:rgba(240,85,106,.34);
   --panelsh:0 8px 24px -16px #000;
-  background:#0a0e15; border:1px solid rgba(255,255,255,.05); border-radius:16px; padding:12px; }
+  background:#0a0e15; border:1px solid rgba(255,255,255,.05); border-radius:16px; padding:14px;
+  max-width:1340px; margin-inline:auto; width:100%; }
+/* center the command-center title to match the content width (mockup is a centered 1320px column) */
+.el-head{ max-width:1340px; margin-inline:auto; }
 .el-mc .pos{ color:var(--green); } .el-mc .neg{ color:var(--red); }
 .el-mc .panel{ background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--panelsh); }
 .el-ph{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 15px; border-bottom:1px solid var(--line); }
@@ -2178,6 +2181,7 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 .el-gbar{ height:8px; border-radius:5px; background:linear-gradient(90deg,var(--red),var(--accent),var(--green)); margin-top:6px; }
 .el-gptr{ position:absolute; top:-3px; transform:translateX(-50%); color:var(--ink); font-size:11px; filter:drop-shadow(0 1px 2px #000); }
 .el-gticks{ display:flex; justify-content:space-between; font-size:9.5px; color:var(--muted); margin-top:3px; font-family:var(--elmono); }
+.el-vixspark{ width:100%; height:42px; margin-top:8px; display:block; }
 
 /* index tiles */
 .el-idxgrid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:11px 13px; flex:1; align-content:center; }
@@ -2241,7 +2245,7 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 .el-fglab{ font-size:13px; font-weight:800; text-align:center; }
 .el-fghist{ display:flex; gap:16px; margin-top:11px; font-size:11px; color:var(--muted); text-align:center; }
 .el-fghist b{ display:block; font-family:var(--elmono); color:var(--ink); font-size:13px; margin-top:2px; }
-.el-risk-led{ margin-top:11px; display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:14px; }
+.el-risk-led{ margin-top:11px; direction:ltr; display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:14px; }
 .el-risk-led i{ width:10px; height:10px; border-radius:50%; }
 .el-risk-led.on{ color:var(--green); } .el-risk-led.on i{ background:var(--green); box-shadow:0 0 11px var(--green); }
 .el-risk-led.off{ color:var(--red); } .el-risk-led.off i{ background:var(--red); box-shadow:0 0 11px var(--red); }

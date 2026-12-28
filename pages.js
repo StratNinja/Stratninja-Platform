@@ -1600,9 +1600,22 @@
     const vix = (LIVE && LIVE.vix) || null;
     const chg = vix && vix.chg != null ? vix.chg : null;
     const ccol = chg == null ? "var(--muted)" : chg > 0 ? "var(--red)" : "var(--green)";
+    // mini sparkline from ~30 daily VIX closes (web_feed vix.spark) — colored by trend (rising=red/risk-off)
+    let spark = "";
+    const sp = vix && Array.isArray(vix.spark) ? vix.spark.filter(v => v != null) : null;
+    if (sp && sp.length >= 3) {
+      const n = sp.length, W = 200, H = 44, lo = Math.min.apply(null, sp), hi = Math.max.apply(null, sp), rng = (hi - lo) || 1;
+      const line = sp.map((v, i) => (i / (n - 1) * W).toFixed(1) + "," + (4 + (1 - (v - lo) / rng) * (H - 8)).toFixed(1)).join(" ");
+      const scol = chg == null ? "#4f8ff7" : chg > 0 ? "var(--red)" : "var(--green)";
+      const fillc = chg != null && chg > 0 ? "rgba(240,85,106,.12)" : "rgba(30,199,115,.12)";
+      spark = '<svg class="el-vixspark" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none">' +
+        '<polyline fill="' + fillc + '" stroke="none" points="' + line + " " + W + "," + H + " 0," + H + '"/>' +
+        '<polyline fill="none" stroke="' + scol + '" stroke-width="2" points="' + line + '"/></svg>';
+    }
     return '<div class="panel el-stat"><div class="el-ph"><span class="el-t"><span class="el-ic">📉</span> VIX · מדד הפחד</span>' + (vix ? '<span class="el-live"><i></i>חי</span>' : "") + "</div>" +
       '<div class="el-gbox"><div class="el-gnum">' + (vix ? vix.level.toFixed(2) : "—") +
       (chg != null ? ' <small style="color:' + ccol + '">' + (chg >= 0 ? "+" : "") + chg.toFixed(1) + "%</small>" : "") + "</div>" +
+      spark +
       '<div class="el-sub">' + (chg == null ? "רמת תנודתיות" : chg > 2 ? "עולה — זהירות / risk-off" : chg < -2 ? "יורד — רוגע / תיאבון סיכון" : "יציב") + "</div></div></div>";
   }
   function _elIndices() {
@@ -1681,7 +1694,6 @@
       '<div class="page-head compact el-head"><h1>🎯 מרכז הבקרה <span class="mkt-live">' + (live ? "🟢 חי" : "🧪 דמו") + "</span></h1>" +
         '<div class="sub">הכול במבט אחד — מצב השוק, מפת הנרות, והסיגנלים החמים של היום.</div></div>' +
       '<div class="el-mc">' + subtabs +
-        marketCockpit() +
         '<div class="el-top">' + _elCandleMap() + _elHotSignals() + "</div>" +
         '<div class="el-stats">' + _elGauge() + _elFng() + _elVix() + _elIndices() + "</div>" +
         '<div class="el-row3">' + _elLadder() + _elFlow() + _elContinuity() + "</div>" +
