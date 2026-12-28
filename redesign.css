@@ -2109,7 +2109,14 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
    Scoped under .el-mc; built on site tokens (--panel/--accent/--green/--red).
    ======================================================================= */
 .el-head h1{ display:flex; align-items:center; gap:10px; }
-.el-mc{ --elmono:"IBM Plex Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace; display:flex; flex-direction:column; gap:13px; margin-top:12px; }
+.el-mc{ --elmono:"IBM Plex Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace; display:flex; flex-direction:column; gap:13px; margin-top:12px;
+  /* mockup palette — scoped to the command center ONLY (blue-black base + vivid Strat colors).
+     The .el-* rules read these tokens, so overriding them here recolors the whole dashboard. */
+  --panel:#111722; --panel2:#171f2c; --line:rgba(255,255,255,.08); --ink:#e9eef5; --muted:#8c99ac;
+  --accent:#e3b23c; --gold-lt:#f3d58a; --green:#1ec773; --red:#f0556a;
+  --greenbg:rgba(30,199,115,.16); --greenbd:rgba(30,199,115,.34); --redbg:rgba(240,85,106,.16); --redbd:rgba(240,85,106,.34);
+  --panelsh:0 8px 24px -16px #000;
+  background:#0a0e15; border:1px solid rgba(255,255,255,.05); border-radius:16px; padding:12px; }
 .el-mc .pos{ color:var(--green); } .el-mc .neg{ color:var(--red); }
 .el-mc .panel{ background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--panelsh); }
 .el-ph{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 15px; border-bottom:1px solid var(--line); }
@@ -2166,10 +2173,10 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 .el-gnum{ font-size:34px; font-weight:800; line-height:1; letter-spacing:-.5px; } .el-gnum small{ font-size:15px; color:var(--muted); font-weight:600; }
 .el-glab{ font-size:12px; font-weight:700; text-align:center; }
 .el-sub{ font-size:11.5px; color:var(--muted); text-align:center; }
-.el-gwrap{ width:100%; margin-top:8px; }
+.el-gwrap{ width:100%; margin-top:8px; direction:ltr; }
 .el-gscale{ position:relative; height:16px; }
-.el-gbar{ height:8px; border-radius:5px; background:linear-gradient(90deg,var(--green),var(--accent),var(--red)); margin-top:6px; }
-.el-gptr{ position:absolute; top:-3px; transform:translateX(50%); color:var(--ink); font-size:11px; }
+.el-gbar{ height:8px; border-radius:5px; background:linear-gradient(90deg,var(--red),var(--accent),var(--green)); margin-top:6px; }
+.el-gptr{ position:absolute; top:-3px; transform:translateX(-50%); color:var(--ink); font-size:11px; filter:drop-shadow(0 1px 2px #000); }
 .el-gticks{ display:flex; justify-content:space-between; font-size:9.5px; color:var(--muted); margin-top:3px; font-family:var(--elmono); }
 
 /* index tiles */
@@ -2222,6 +2229,22 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 .el-cbar{ height:7px; border-radius:4px; background:var(--panel); overflow:hidden; display:flex; margin:9px 0 6px; }
 .el-cbar i{ height:100%; } .el-cbar .g{ background:var(--green); } .el-cbar .r{ background:var(--redbg); }
 .el-cmeta{ font-family:var(--elmono); font-size:10.5px; color:var(--muted); }
+
+/* sub-tabs (jump to section) */
+.el-subtabs{ display:flex; gap:7px; flex-wrap:wrap; margin-bottom:1px; }
+.el-subtabs a{ font-size:12.5px; color:var(--muted); cursor:pointer; padding:7px 13px; border-radius:9px; border:1px solid transparent; font-weight:700; display:inline-flex; align-items:center; gap:6px; }
+.el-subtabs a:hover{ color:var(--ink); }
+.el-subtabs a.on{ color:var(--ink); background:var(--panel); border-color:var(--line); }
+.el-subtabs a .ic{ color:var(--accent); }
+
+/* fear & greed history + risk LED */
+.el-fglab{ font-size:13px; font-weight:800; text-align:center; }
+.el-fghist{ display:flex; gap:16px; margin-top:11px; font-size:11px; color:var(--muted); text-align:center; }
+.el-fghist b{ display:block; font-family:var(--elmono); color:var(--ink); font-size:13px; margin-top:2px; }
+.el-risk-led{ margin-top:11px; display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:14px; }
+.el-risk-led i{ width:10px; height:10px; border-radius:50%; }
+.el-risk-led.on{ color:var(--green); } .el-risk-led.on i{ background:var(--green); box-shadow:0 0 11px var(--green); }
+.el-risk-led.off{ color:var(--red); } .el-risk-led.off i{ background:var(--red); box-shadow:0 0 11px var(--red); }
 
 /* mobile */
 @media (max-width:620px){ .el-gnum{ font-size:28px; } .el-stat{ min-height:0; } }

@@ -1519,13 +1519,13 @@
   // A premium command-center landing: candle-map + hot signals on top, live gauges, sector breadth/flow/
   // continuity below. 100% live data (SCAN.rows + LIVE.*) — reuses the existing data helpers above.
   const _EL_CM_COLOR = {
-    "3G":  { bg: "rgba(38,166,154,.17)",  bd: "rgba(38,166,154,.34)", fg: "#5fd3bf" },
-    "F2D": { bg: "rgba(130,160,40,.15)",  bd: "rgba(150,170,50,.3)",  fg: "#cfe06a" },
-    "2U":  { bg: "rgba(38,166,154,.24)",  bd: "rgba(38,166,154,.46)", fg: "#67dcc6" },
-    "1":   { bg: "rgba(79,143,247,.15)",  bd: "rgba(79,143,247,.32)", fg: "#8fbcff" },
-    "2D":  { bg: "rgba(239,83,80,.17)",   bd: "rgba(239,83,80,.32)",  fg: "#ff9a98" },
-    "F2U": { bg: "rgba(239,83,80,.21)",   bd: "rgba(239,83,80,.38)",  fg: "#ff9a98" },
-    "3R":  { bg: "rgba(180,45,55,.27)",   bd: "rgba(190,55,65,.46)",  fg: "#ff9aa0" },
+    "3G":  { bg: "rgba(26,150,110,.16)", bd: "rgba(26,160,120,.3)",  fg: "#63d9a0" },
+    "F2D": { bg: "rgba(130,160,40,.14)", bd: "rgba(150,170,50,.28)", fg: "#cfe06a" },
+    "2U":  { bg: "rgba(30,199,115,.2)",  bd: "rgba(30,199,115,.4)",  fg: "#6fe3ac" },
+    "1":   { bg: "rgba(79,143,247,.15)", bd: "rgba(79,143,247,.32)", fg: "#8fbcff" },
+    "2D":  { bg: "rgba(190,60,80,.16)",  bd: "rgba(200,70,90,.3)",   fg: "#ff93a0" },
+    "F2U": { bg: "rgba(210,65,85,.18)",  bd: "rgba(220,70,90,.34)",  fg: "#ff8c99" },
+    "3R":  { bg: "rgba(150,38,54,.24)",  bd: "rgba(165,45,62,.42)",  fg: "#ff9aa6" },
   };
   function _elCandleMap() {
     const rows = cmapRows();
@@ -1540,7 +1540,7 @@
     }).join("") + "</tr>").join("");
     const facts = candleMapFacts();
     const fact = facts.length ? facts[Math.floor(Date.now() / 8000) % facts.length] : "";
-    return '<div class="panel el-map"><div class="el-ph"><span class="el-t"><span class="el-ic">🗺️</span> מפת נרות · התפלגות לפי טיימפריים</span>' + _uniSwitchHtml("el-uni") + "</div>" +
+    return '<div class="panel el-map" id="elMap"><div class="el-ph"><span class="el-t"><span class="el-ic">🗺️</span> מפת נרות · התפלגות לפי טיימפריים</span>' + _uniSwitchHtml("el-uni") + "</div>" +
       '<div class="el-cmap"><table><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>" +
       '<div class="el-cmbar"><div class="el-dom">מבנה דומיננטי <b>' + _cmDomLabel(dom) + "</b></div>" +
       (fact ? '<div class="el-ins">💡 ' + fact + "</div>" : "") + "</div></div>";
@@ -1565,16 +1565,36 @@
     return '<div class="panel el-hot">' + head + '<div class="el-hsig">' + body + "</div></div>";
   }
   function _elGauge() {
+    // "מצב סיכון" (Risk-On gauge) — breadth composite; high = Risk-On (green), low = Risk-Off (red)
     const bs = _brdState(_brdReadings("sp"));
     const score = bs ? bs.score : null;
-    const col = !bs ? "var(--muted)" : bs.cls === "pos" ? "var(--green)" : bs.cls === "neg" ? "var(--red)" : "var(--gold-lt, #f5d67b)";
-    const lbl = bs ? bs.lbl : "אין נתונים";
+    const on = score != null && score >= 50;
+    const col = score == null ? "var(--muted)" : on ? "var(--green)" : "var(--red)";
     const ptr = score == null ? 50 : score;
-    return '<div class="panel el-stat"><div class="el-ph"><span class="el-t"><span class="el-ic">◉</span> רוחב מעל ממוצעים</span></div>' +
+    return '<div class="panel el-stat"><div class="el-ph"><span class="el-t"><span class="el-ic">◉</span> מצב סיכון</span></div>' +
       '<div class="el-gbox"><div class="el-gnum" style="color:' + col + '">' + (score == null ? "—" : score) + '<small>%</small></div>' +
-      '<div class="el-glab" style="color:' + col + '">' + lbl + "</div>" +
+      '<div class="el-sub">נכסים מעל ממוצע 50</div>' +
       '<div class="el-gwrap"><div class="el-gscale"><span class="el-gptr" style="left:' + ptr + '%">▼</span><div class="el-gbar"></div></div>' +
-      '<div class="el-gticks"><span>Oversold</span><span>ניטרלי</span><span>Overbought</span></div></div></div></div>';
+      '<div class="el-gticks"><span>0</span><span>50</span><span>100</span></div></div>' +
+      (score == null ? "" : '<div class="el-risk-led ' + (on ? "on" : "off") + '"><i></i>' + (on ? "Risk-On" : "Risk-Off") + "</div>") +
+      "</div></div>";
+  }
+  function _elFng() {
+    // "פחד / חמדנות" — real CNN Fear & Greed from the snapshot (LIVE.fng); graceful fallback if absent
+    const f = (LIVE && LIVE.fng) || null;
+    if (!f || f.score == null) {
+      return '<div class="panel el-stat"><div class="el-ph"><span class="el-t"><span class="el-ic">◐</span> פחד / חמדנות</span></div>' +
+        '<div class="el-gbox"><div class="el-gnum">—</div><div class="el-sub">אין נתון כרגע</div></div></div>';
+    }
+    const s = f.score;
+    const col = s <= 24 ? "var(--red)" : s <= 40 ? "#ff7a1a" : s <= 55 ? "var(--gold-lt,#f3d58a)" : "var(--green)";
+    const h = (lbl, v) => "<div>" + lbl + "<b>" + (v != null && v ? v : "—") + "</b></div>";
+    return '<div class="panel el-stat"><div class="el-ph"><span class="el-t"><span class="el-ic">◐</span> פחד / חמדנות</span><span class="el-live"><i></i>חי</span></div>' +
+      '<div class="el-gbox"><div class="el-gnum" style="color:' + col + '">' + s + "</div>" +
+      '<div class="el-fglab" style="color:' + col + '">' + (f.label_he || "") + "</div>" +
+      '<div class="el-gwrap"><div class="el-gscale"><span class="el-gptr" style="left:' + s + '%">▼</span><div class="el-gbar"></div></div>' +
+      '<div class="el-gticks"><span>פחד</span><span>ניטרלי</span><span>חמדנות</span></div></div>' +
+      '<div class="el-fghist">' + h("אתמול", f.prevClose) + h("שבוע", f.prev1w) + h("חודש", f.prev1m) + "</div></div></div>";
   }
   function _elVix() {
     const vix = (LIVE && LIVE.vix) || null;
@@ -1651,13 +1671,19 @@
   }
   function renderHome() {
     const live = LIVE && LIVE.updated;
+    const tabs = [
+      [null, "◉", "סקירת שוק"], [".el-map", "🗺️", "מפת נרות"], [".el-lad", "📊", "רוחב סקטוריאלי"],
+      [".el-flow", "✦", "תזרים סקטוריאלי"], [".el-cont", "🔗", "המשכיות"],
+    ];
+    const subtabs = '<div class="el-subtabs">' + tabs.map((t, i) =>
+      "<a" + (i === 0 ? ' class="on" data-eltop="1"' : ' data-elscroll="' + t[0] + '"') + '><span class="ic">' + t[1] + "</span> " + t[2] + "</a>").join("") + "</div>";
     return (
       '<div class="page-head compact el-head"><h1>🎯 מרכז הבקרה <span class="mkt-live">' + (live ? "🟢 חי" : "🧪 דמו") + "</span></h1>" +
         '<div class="sub">הכול במבט אחד — מצב השוק, מפת הנרות, והסיגנלים החמים של היום.</div></div>' +
-      '<div class="el-mc">' +
+      '<div class="el-mc">' + subtabs +
         marketCockpit() +
         '<div class="el-top">' + _elCandleMap() + _elHotSignals() + "</div>" +
-        '<div class="el-stats">' + _elGauge() + _elVix() + _elIndices() + _elSectorLead() + "</div>" +
+        '<div class="el-stats">' + _elGauge() + _elFng() + _elVix() + _elIndices() + "</div>" +
         '<div class="el-row3">' + _elLadder() + _elFlow() + _elContinuity() + "</div>" +
       "</div>"
     );
@@ -1666,6 +1692,8 @@
     document.querySelectorAll("#page [data-goto]").forEach(el => el.onclick = () => setPage(el.dataset.goto));
     document.querySelectorAll("#page [data-goto-heat]").forEach(el => el.onclick = () => setPage("sp500"));
     { const cb = document.getElementById("cockpitBreadth"); if (cb) cb.onclick = () => setPage("sp500"); }
+    document.querySelectorAll("#page .el-subtabs a[data-elscroll]").forEach(a => a.onclick = () => { const t = document.querySelector("#page " + a.dataset.elscroll); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    document.querySelectorAll("#page .el-subtabs a[data-eltop]").forEach(a => a.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" }));
     document.querySelectorAll("#page .el-mc [data-mhsec]").forEach(el => el.onclick = (e) => { if (e.target.closest(".tsym")) return; const s = el.getAttribute("data-mhsec"); if (typeof renderSp500Drill === "function") renderSp500Drill(s, false); else if (typeof openSectorDrillLive === "function") openSectorDrillLive(s); else setPage("sp500"); });
     document.querySelectorAll("#page .el-uni .uni-btn").forEach(b => b.onclick = () => _setUniverse(b.dataset.uni));
     if (typeof wireCharts === "function") wireCharts(document);
