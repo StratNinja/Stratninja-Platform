@@ -1515,22 +1515,159 @@
     html += '<div class="cc-heat-lbl">🏆 MAGS · מגה-קאפ</div>' + _heatRow(magItems);
     return html + "</div></div>";
   }
+  // ===================== ELITE "מרכז הבקרה" (revived 2026-12-28, elite-gold) =====================
+  // A premium command-center landing: candle-map + hot signals on top, live gauges, sector breadth/flow/
+  // continuity below. 100% live data (SCAN.rows + LIVE.*) — reuses the existing data helpers above.
+  const _EL_CM_COLOR = {
+    "3G":  { bg: "rgba(38,166,154,.17)",  bd: "rgba(38,166,154,.34)", fg: "#5fd3bf" },
+    "F2D": { bg: "rgba(130,160,40,.15)",  bd: "rgba(150,170,50,.3)",  fg: "#cfe06a" },
+    "2U":  { bg: "rgba(38,166,154,.24)",  bd: "rgba(38,166,154,.46)", fg: "#67dcc6" },
+    "1":   { bg: "rgba(79,143,247,.15)",  bd: "rgba(79,143,247,.32)", fg: "#8fbcff" },
+    "2D":  { bg: "rgba(239,83,80,.17)",   bd: "rgba(239,83,80,.32)",  fg: "#ff9a98" },
+    "F2U": { bg: "rgba(239,83,80,.21)",   bd: "rgba(239,83,80,.38)",  fg: "#ff9a98" },
+    "3R":  { bg: "rgba(180,45,55,.27)",   bd: "rgba(190,55,65,.46)",  fg: "#ff9aa0" },
+  };
+  function _elCandleMap() {
+    const rows = cmapRows();
+    const cols = ["D", "W", "M", "Q", "Y"];
+    const counts = {}; CMAP_ROWS.forEach(r => counts[r[0]] = { D: 0, W: 0, M: 0, Q: 0, Y: 0 });
+    rows.forEach(row => cols.forEach(tf => { const b = candleBucket(row[tf]); if (counts[b]) counts[b][tf]++; }));
+    const dom = _cmDomCell(counts, cols);
+    const head = '<tr><th class="el-rl"></th>' + CMAP_ROWS.map(r => '<th>' + r[0] + "</th>").join("") + "</tr>";
+    const body = cols.map(tf => '<tr><td class="el-rl">' + tf + "</td>" + CMAP_ROWS.map(r => {
+      const k = r[0], c = _EL_CM_COLOR[k], n = counts[k][tf];
+      return '<td><div class="el-cell" style="background:' + c.bg + ";border-color:" + c.bd + ";color:" + c.fg + '" title="' + _CM_BUCKET_HE[k] + " · " + TF_HE[tf] + '">' + n + "</div></td>";
+    }).join("") + "</tr>").join("");
+    const facts = candleMapFacts();
+    const fact = facts.length ? facts[Math.floor(Date.now() / 8000) % facts.length] : "";
+    return '<div class="panel el-map"><div class="el-ph"><span class="el-t"><span class="el-ic">🗺️</span> מפת נרות · התפלגות לפי טיימפריים</span>' + _uniSwitchHtml("el-uni") + "</div>" +
+      '<div class="el-cmap"><table><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>" +
+      '<div class="el-cmbar"><div class="el-dom">מבנה דומיננטי <b>' + _cmDomLabel(dom) + "</b></div>" +
+      (fact ? '<div class="el-ins">💡 ' + fact + "</div>" : "") + "</div></div>";
+  }
+  function _elHotSignals() {
+    const head = '<div class="el-ph"><span class="el-t"><span class="el-ic">🎯</span> סיגנלים חמים</span><span class="el-more" data-goto="scanner">פתח בסורק ←</span></div>';
+    if (!(SCAN && SCAN.rows && SCAN.rows.length))
+      return '<div class="panel el-hot">' + head + '<div class="el-empty">טוען נתוני סורק…</div></div>';
+    const picks = _hotOpps(6);
+    if (!picks.length)
+      return '<div class="panel el-hot">' + head + '<div class="el-empty">אין כרגע סטאפים בהמשכיות מלאה (FTFC). נסה שוב כשהסורק יתעדכן.</div></div>';
+    const body = picks.map(p => {
+      const up = p.dir === "bull";
+      const rv = (p.rvol && p.rvol >= 1.5) ? '<span class="el-hrv">נפח ×' + p.rvol.toFixed(1) + "</span>" : "";
+      return '<div class="el-hsrow tsym clickable" data-chart="' + p.s + '" data-tf="D">' +
+        '<span class="el-hk">' + p.s + "</span>" +
+        '<span class="el-hmid"><span class="el-hshape ' + (up ? "u" : "d") + '">' + p.label + "</span>" +
+          '<span class="el-hftfc ' + (up ? "u" : "d") + '">FTFC</span>' + rv + "</span>" +
+        '<span class="el-hchg ' + (p.chg >= 0 ? "pos" : "neg") + '">' + (p.chg >= 0 ? "+" : "") + (p.chg || 0).toFixed(2) + "%</span>" +
+        '<span class="el-harr ' + (up ? "pos" : "neg") + '">' + (up ? "▲" : "▼") + "</span></div>";
+    }).join("");
+    return '<div class="panel el-hot">' + head + '<div class="el-hsig">' + body + "</div></div>";
+  }
+  function _elGauge() {
+    const bs = _brdState(_brdReadings("sp"));
+    const score = bs ? bs.score : null;
+    const col = !bs ? "var(--muted)" : bs.cls === "pos" ? "var(--green)" : bs.cls === "neg" ? "var(--red)" : "var(--gold-lt, #f5d67b)";
+    const lbl = bs ? bs.lbl : "אין נתונים";
+    const ptr = score == null ? 50 : score;
+    return '<div class="panel el-stat"><div class="el-ph"><span class="el-t"><span class="el-ic">◉</span> רוחב מעל ממוצעים</span></div>' +
+      '<div class="el-gbox"><div class="el-gnum" style="color:' + col + '">' + (score == null ? "—" : score) + '<small>%</small></div>' +
+      '<div class="el-glab" style="color:' + col + '">' + lbl + "</div>" +
+      '<div class="el-gwrap"><div class="el-gscale"><span class="el-gptr" style="left:' + ptr + '%">▼</span><div class="el-gbar"></div></div>' +
+      '<div class="el-gticks"><span>Oversold</span><span>ניטרלי</span><span>Overbought</span></div></div></div></div>';
+  }
+  function _elVix() {
+    const vix = (LIVE && LIVE.vix) || null;
+    const chg = vix && vix.chg != null ? vix.chg : null;
+    const ccol = chg == null ? "var(--muted)" : chg > 0 ? "var(--red)" : "var(--green)";
+    return '<div class="panel el-stat"><div class="el-ph"><span class="el-t"><span class="el-ic">📉</span> VIX · מדד הפחד</span>' + (vix ? '<span class="el-live"><i></i>חי</span>' : "") + "</div>" +
+      '<div class="el-gbox"><div class="el-gnum">' + (vix ? vix.level.toFixed(2) : "—") +
+      (chg != null ? ' <small style="color:' + ccol + '">' + (chg >= 0 ? "+" : "") + chg.toFixed(1) + "%</small>" : "") + "</div>" +
+      '<div class="el-sub">' + (chg == null ? "רמת תנודתיות" : chg > 2 ? "עולה — זהירות / risk-off" : chg < -2 ? "יורד — רוגע / תיאבון סיכון" : "יציב") + "</div></div></div>";
+  }
+  function _elIndices() {
+    const idx = (LIVE && LIVE.indices && LIVE.indices.length) ? LIVE.indices : INDICES;
+    const byS = {}; idx.forEach(r => byS[r.sym] = r);
+    const list = ["SPY", "QQQ", "DIA", "IWM"].map(s => byS[s]).filter(Boolean);
+    const tiles = (list.length ? list : idx.slice(0, 4)).map(o => {
+      const v = o.chg, up = (v || 0) >= 0;
+      return '<div class="el-idxtile ' + (up ? "up" : "dn") + ' tsym clickable" data-chart="' + o.sym + '" data-tf="D">' +
+        '<div class="el-itk">' + o.sym + "</div>" +
+        '<div class="el-iv">' + (o.price != null ? Number(o.price).toFixed(2) : "—") + "</div>" +
+        '<div class="el-ich"><span>' + (up ? "▲" : "▼") + "</span><span>" + (v == null ? "—" : (v >= 0 ? "+" : "") + v.toFixed(2) + "%") + "</span></div></div>";
+    }).join("");
+    return '<div class="panel el-stat"><div class="el-ph"><span class="el-t"><span class="el-ic">⬢</span> מדדים</span></div><div class="el-idxgrid">' + tiles + "</div></div>";
+  }
+  function _elSectorLead() {
+    const sl = (mktU().sectorLeaders || [])[0], sg = (mktU().sectorLaggards || [])[0];
+    const row = (s, up) => s ? '<div class="el-slrow"><span class="el-sletf">' + (etfFor(s.name) || "") + '</span><span class="el-slnm">' + secHe(s.name) + '</span><span class="el-slv ' + (((s.chg || 0) >= 0) ? "pos" : "neg") + '">' + ((s.chg || 0) >= 0 ? "+" : "") + (s.chg || 0).toFixed(2) + "%</span></div>" : "";
+    return '<div class="panel el-stat"><div class="el-ph"><span class="el-t"><span class="el-ic">🧭</span> סקטורים</span></div>' +
+      '<div class="el-slbox"><div class="el-sllbl pos">🟢 מוביל</div>' + row(sl, true) + '<div class="el-sllbl neg">🔴 מפגר</div>' + row(sg, false) + "</div></div>";
+  }
+  function _elLadder() {
+    const secs = (LIVE && LIVE.sectors) || [];
+    if (!secs.length) return '<div class="panel el-lad"><div class="el-ph"><span class="el-t"><span class="el-ic">📊</span> רוחב סקטוריאלי</span></div><div class="el-empty">טוען…</div></div>';
+    const lad = secs.slice().map(s => ({ t: etfFor(s.name) || s.name, n: secHe(s.name), sec: s.name, ab: s.total ? Math.round(s.above / s.total * 100) : 50 })).sort((a, b) => b.ab - a.ab);
+    const body = lad.map(s => '<div class="el-lrow clickable" data-mhsec="' + escAttr(s.sec) + '"><div class="el-lk">' + s.t + "<small>" + s.n + '</small></div>' +
+      '<div class="el-lt"><i class="g" style="width:' + s.ab + '%"></i><i class="r" style="width:' + (100 - s.ab) + '%"></i></div>' +
+      '<div class="el-lv ' + (s.ab >= 50 ? "pos" : "neg") + '">' + s.ab + "%</div></div>").join("");
+    return '<div class="panel el-lad"><div class="el-ph"><span class="el-t"><span class="el-ic">📊</span> רוחב סקטוריאלי</span><span class="el-meta">% מעל הפתיחה</span></div><div class="el-ladbox">' + body + "</div></div>";
+  }
+  function _elFlow() {
+    const secs = ((LIVE && LIVE.sectors) || []).slice().sort((a, b) => (b.chg || 0) - (a.chg || 0));
+    if (secs.length < 2) return '<div class="panel el-flow"><div class="el-ph"><span class="el-t"><span class="el-ic">✦</span> תזרים סקטוריאלי</span></div><div class="el-empty">טוען…</div></div>';
+    const inS = secs[0], outS = secs[secs.length - 1];
+    const movers = _hotOpps(4);
+    const chips = movers.map(m => '<span class="el-chip tsym clickable" data-chart="' + m.s + '" data-tf="D"><b>' + m.s + '</b><span class="' + (m.chg >= 0 ? "pos" : "neg") + '">' + (m.chg >= 0 ? "+" : "") + (m.chg || 0).toFixed(2) + "%</span></span>").join("");
+    return '<div class="panel el-flow"><div class="el-ph"><span class="el-t"><span class="el-ic">✦</span> תזרים סקטוריאלי</span></div>' +
+      '<div class="el-flowbox"><div class="el-flowttl">הכסף יוצא מ־<b class="neg">' + secHe(outS.name) + '</b> → נכנס ל־<b class="pos">' + secHe(inS.name) + "</b></div>" +
+      (chips ? '<div class="el-chips">' + chips + "</div>" : "") +
+      '<div class="el-flowttl" style="margin-top:12px">סקטור חזק היום: <b class="pos">' + secHe(inS.name) + "</b> (" + ((inS.chg || 0) >= 0 ? "+" : "") + (inS.chg || 0).toFixed(2) + "%)</div></div></div>";
+  }
+  function _elContinuity() {
+    const rows = (SCAN && SCAN.rows) || [];
+    const bySec = {};
+    rows.forEach(r => {
+      if (!r.ftfc || !r.sec) return;
+      const bk = candleBucket(r.D), dir = _HOT_BULL[bk] ? 1 : (_HOT_BEAR[bk] ? -1 : 0);
+      if (!dir) return;
+      const o = bySec[r.sec] || (bySec[r.sec] = { u: 0, d: 0 });
+      if (dir > 0) o.u++; else o.d++;
+    });
+    const arr = Object.keys(bySec).map(k => ({ sec: k, u: bySec[k].u, d: bySec[k].d, net: bySec[k].u - bySec[k].d }));
+    const up = arr.filter(x => x.net > 0).sort((a, b) => b.net - a.net).slice(0, 4);
+    const dn = arr.filter(x => x.net < 0).sort((a, b) => a.net - b.net).slice(0, 4);
+    const tile = (x, dir) => {
+      const tot = x.u + x.d, pct = tot ? Math.round((dir > 0 ? x.u : x.d) / tot * 100) : 0;
+      return '<div class="el-ctile ' + (dir > 0 ? "up" : "dn") + ' clickable" data-mhsec="' + escAttr(x.sec) + '">' +
+        '<div class="el-cth"><span class="el-ctk">' + (etfFor(x.sec) || "") + '</span><span class="el-cnm">' + secHe(x.sec) + "</span></div>" +
+        '<div class="el-cbar"><i class="g" style="width:' + (tot ? Math.round(x.u / tot * 100) : 0) + '%"></i><i class="r" style="width:' + (tot ? Math.round(x.d / tot * 100) : 0) + '%"></i></div>' +
+        '<div class="el-cmeta"><b class="pos">' + x.u + " ▲</b> / <b class=\"neg\">" + x.d + ' ▼</b> · FTFC</div></div>';
+    };
+    const sec = (lbl, cls, items, dir) => '<div class="el-contsec"><div class="el-contlab ' + cls + '">' + lbl + '</div><div class="el-ctiles">' +
+      (items.length ? items.map(x => tile(x, dir)).join("") : '<div class="el-empty sm">אין כרגע</div>') + "</div></div>";
+    return '<div class="panel el-cont"><div class="el-ph"><span class="el-t"><span class="el-ic">🔗</span> המשכיות · FTFC</span><span class="el-meta">לפי סקטור</span></div>' +
+      sec("🟢 הכי הרבה המשכיות עולה", "g", up, 1) + sec("🔴 הכי הרבה המשכיות יורדת", "r", dn, -1) + "</div>";
+  }
   function renderHome() {
     const live = LIVE && LIVE.updated;
-    const snap = '<div class="panel cc-leadp"><h3>🟢 מובילי השוק היום</h3>' + mkLead(live ? (mktU().leaders || []).slice(0, 5) : [], "up", false) +
-      '<h3 style="margin-top:14px">🔴 מפגרים היום</h3>' + mkLead(live ? (mktU().laggards || []).slice(0, 5) : [], "down", false) + "</div>";
     return (
-      '<div class="page-head compact"><h1>מרכז בקרה <span class="mkt-live">' + (live ? "🟢 חי" : "🧪 דמו") + "</span></h1>" +
-        '<div class="sub">הכול במבט אחד — מצב השוק, ההזדמנויות החמות של היום, והמובילים.</div></div>' +
-      marketCockpit() +
-      '<div class="cc-dash">' + _hotOppsPanel() + _homeMarketRead() + "</div>" +
-      '<div class="cc-dash">' + _homeSectorFlow() + snap + "</div>"
+      '<div class="page-head compact el-head"><h1>🎯 מרכז הבקרה <span class="mkt-live">' + (live ? "🟢 חי" : "🧪 דמו") + "</span></h1>" +
+        '<div class="sub">הכול במבט אחד — מצב השוק, מפת הנרות, והסיגנלים החמים של היום.</div></div>' +
+      '<div class="el-mc">' +
+        marketCockpit() +
+        '<div class="el-top">' + _elCandleMap() + _elHotSignals() + "</div>" +
+        '<div class="el-stats">' + _elGauge() + _elVix() + _elIndices() + _elSectorLead() + "</div>" +
+        '<div class="el-row3">' + _elLadder() + _elFlow() + _elContinuity() + "</div>" +
+      "</div>"
     );
   }
   function wireHome() {
     document.querySelectorAll("#page [data-goto]").forEach(el => el.onclick = () => setPage(el.dataset.goto));
     document.querySelectorAll("#page [data-goto-heat]").forEach(el => el.onclick = () => setPage("sp500"));
     { const cb = document.getElementById("cockpitBreadth"); if (cb) cb.onclick = () => setPage("sp500"); }
+    document.querySelectorAll("#page .el-mc [data-mhsec]").forEach(el => el.onclick = (e) => { if (e.target.closest(".tsym")) return; const s = el.getAttribute("data-mhsec"); if (typeof renderSp500Drill === "function") renderSp500Drill(s, false); else if (typeof openSectorDrillLive === "function") openSectorDrillLive(s); else setPage("sp500"); });
+    document.querySelectorAll("#page .el-uni .uni-btn").forEach(b => b.onclick = () => _setUniverse(b.dataset.uni));
     if (typeof wireCharts === "function") wireCharts(document);
   }
   // סקירת שוק: compact sector heat-map (reuses LIVE.sectors — colored tiles by daily change)
@@ -1762,7 +1899,7 @@
       '<div class="em-hero"><div class="em-htx">' +
           '<div class="em-eye">סקירת שוק · The Strat</div>' +
           '<h1>רוחב השוק ' + headTone + ', בהובלת <b>' + escHtml(topSecHe) + '</b>' + (weakSecHe ? ' <span class="em-h1sep">·</span> בפיגור <b style="color:#ff6b7a">' + escHtml(weakSecHe) + '</b>' : '') + '</h1>' +
-          '<div class="em-sub">' + subT + ' · <b style="color:#2dd4bf">Ninja Insight:</b> ' + insTxt + '</div></div>' +
+          '<div class="em-sub">' + subT + ' · <b style="color:#d4af37">Ninja Insight:</b> ' + insTxt + '</div></div>' +
         '<div class="em-big"><div class="n num">' + up + '<small>/' + total + '</small></div><div class="cap">מניות מעל הפתיחה</div></div></div>' +
       idxRow +
       '<div class="em-state">' +
@@ -6011,7 +6148,7 @@
     el.style.cssText = "position:fixed;left:-9999px;top:0;z-index:-1;width:1080px;box-sizing:border-box;background:#0B1020;padding:44px;font-family:Heebo,Arial,sans-serif;direction:rtl;";
     el.innerHTML =
       '<div style="display:flex;align-items:center;gap:18px;margin-bottom:26px">' +
-        '<div style="flex:1;text-align:right"><div style="font:900 44px Heebo,Arial;color:#fff">StratNinja <span style="color:#2dd4bf">Scanner</span></div>' +
+        '<div style="flex:1;text-align:right"><div style="font:900 44px Heebo,Arial;color:#fff">StratNinja <span style="color:#d4af37">Scanner</span></div>' +
         '<div style="font:600 24px Heebo,Arial;color:#8a93a6;margin-top:3px">The Strat · רוחב השוק' + (upd ? ' · עודכן ' + upd : "") + '</div></div>' + photo + '</div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:24px;background:linear-gradient(135deg,rgba(45,212,191,.09),rgba(13,20,36,.3));border:1px solid #223049;border-radius:22px;padding:28px 32px;margin-bottom:26px">' +
         '<div style="text-align:right;min-width:0">' +
@@ -6651,7 +6788,7 @@
     el.style.cssText = "position:fixed;left:-9999px;top:0;z-index:-1;width:1080px;box-sizing:border-box;background:#0B1020;padding:46px;font-family:Heebo,Arial,sans-serif;direction:rtl;";
     el.innerHTML =
       '<div style="display:flex;align-items:center;gap:18px;margin-bottom:20px">' +
-        '<div style="flex:1;text-align:right"><div style="font:900 42px Heebo,Arial;color:#fff">StratNinja <span style="color:#2dd4bf">Scanner</span></div>' +
+        '<div style="flex:1;text-align:right"><div style="font:900 42px Heebo,Arial;color:#fff">StratNinja <span style="color:#d4af37">Scanner</span></div>' +
         '<div style="font:600 23px Heebo,Arial;color:#8a93a6;margin-top:3px">The Strat · התראת סריקה</div></div>' + photo + '</div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">' +
         '<span style="font:800 26px Heebo,Arial;color:#ff6b7a;background:rgba(255,107,122,.12);border:1px solid rgba(255,107,122,.35);padding:8px 22px;border-radius:999px">🔔 התראה חדשה</span>' +
@@ -11775,7 +11912,7 @@
   }
 
   const PAGES = {
-    // home: { render: renderHome, wire: wireHome },   // "מרכז בקרה" retired 2026-11-01 — nav removed, default landing is now סקירת שוק (market). renderHome/wireHome kept for easy revival.
+    home: { render: renderHome, wire: wireHome },   // ELITE "מרכז הבקרה" command center — revived 2026-12-28 (elite-gold)
     market: { render: renderMarket, wire: wireMarket },
     pulse: { render: renderPulse, wire: wirePulse },
     analytics: { render: renderAnalytics, wire: wireAnalytics },
@@ -12493,8 +12630,8 @@
     applyNewbieBadge();   // remove the "התחל כאן" badge on load if the user already dismissed it
     { const gb = document.getElementById("guideBtn"); if (gb) gb.onclick = () => guideStart(); }
     if (window.Prefs) window.Prefs.onChange(() => { if (state.page === "favorites" || state.page === "alerts") reRender(); });
-    let last = "market";
-    try { last = localStorage.getItem("sn_last_page") || "market"; } catch (e) {}   // default landing = סקירת שוק (was "home"/מרכז בקרה, retired 2026-11-01)
+    let last = "home";
+    try { last = localStorage.getItem("sn_last_page") || "home"; } catch (e) {}   // default landing = מרכז הבקרה (ELITE command center, revived 2026-12-28)
     // direct entry / refresh on /live (served via the vercel rewrite) or #live → open the live page
     var _wantLive = false;
     try { _wantLive = /^\/live\/?$/.test(location.pathname) || /(^|#)live$/.test(location.hash); } catch (e) {}

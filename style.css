@@ -5,7 +5,7 @@
   --bg:#090e18; --panel:#111a2c; --panel2:#15233a; --cell:#15233a; --line:#26314a;
   --green:#2fcf8e; --greenbg:rgba(47,207,142,.14); --greenbd:rgba(47,207,142,.5);   /* up */
   --red:#fb6a7f; --redbg:rgba(251,106,127,.14); --redbd:rgba(251,106,127,.5);        /* down */
-  --ink:#eef3fb; --muted:#9fb1ca; --accent:#34e0d0; --accent-ink:#06231d; --accentbg:rgba(52,224,208,.12);   /* teal accent */
+  --ink:#eef3fb; --muted:#9fb1ca; --accent:#d4af37; --accent-ink:#050505; --accentbg:rgba(212,175,55,.12);   /* ELITE gold accent */
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Menlo", "Consolas", "DejaVu Sans Mono", monospace;
   --soft:rgba(255,255,255,.055);
   --soft2:rgba(255,255,255,.03);
@@ -38,13 +38,13 @@ html[data-pal="green"][data-theme="light"]{
    Tokens only here; the glass/glow polish (scoped to .scanner-app so it never touches the off-body share-card
    render nodes) lives at the end of this file. ===== */
 html[data-pal="pro"]{
-  --bg:#080a11; --panel:#121726; --panel2:#1a2133; --cell:#1a2133; --line:#2b3348;
-  --green:#26a69a; --greenbg:rgba(38,166,154,.16); --greenbd:rgba(38,166,154,.5);   /* TradingView pair (Adi 2026-11-01) */
-  --red:#ef5350; --redbg:rgba(239,83,80,.16); --redbd:rgba(239,83,80,.5);           /* TradingView pair */
-  --ink:#eef3fc; --muted:#93a0bd; --accent:#2fe6c7; --accent-ink:#04231d; --accentbg:rgba(47,230,199,.13);
+  --bg:#050505; --panel:#0d0d0f; --panel2:#141418; --cell:#141418; --line:#26262c;   /* ELITE gold/black (2026-12-26); neutral-gray line (2026-12-27) */
+  --green:#26a69a; --greenbg:rgba(38,166,154,.16); --greenbd:rgba(38,166,154,.5);   /* TradingView pair (Adi 2026-11-01) — DATA, unchanged */
+  --red:#ef5350; --redbg:rgba(239,83,80,.16); --redbd:rgba(239,83,80,.5);           /* TradingView pair — DATA, unchanged */
+  --ink:#f3f1ec; --muted:#9a9aa6; --accent:#d4af37; --accent-ink:#050505; --accentbg:rgba(212,175,55,.13); --gold-lt:#f5d67b;
   --soft:rgba(255,255,255,.05); --soft2:rgba(255,255,255,.028);
-  --panelbd:rgba(47,230,199,.16);
-  --panelsh:0 22px 55px rgba(0,0,0,.55), 0 0 0 1px rgba(47,230,199,.05);
+  --panelbd:rgba(212,175,55,.16);
+  --panelsh:0 22px 55px rgba(0,0,0,.55), 0 0 0 1px rgba(212,175,55,.05);
 }
 html[data-pal="pro"][data-theme="light"]{
   --bg:#eef1f8; --panel:#ffffff; --panel2:#f4f7fc; --cell:#eef1f8; --line:#dde3ef;
@@ -178,7 +178,7 @@ tr:last-child td{border-bottom:none}
 .trades-aggbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;background:var(--accentbg);border-radius:8px}
 .agg-toggle{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;font-weight:600}
 .agg-toggle input{width:16px;height:16px;cursor:pointer;accent-color:var(--accent)}
-.agg-badge{display:inline-block;font-size:10.5px;font-weight:800;background:var(--accent);color:#fff;border-radius:6px;padding:1px 6px;vertical-align:middle}
+.agg-badge{display:inline-block;font-size:10.5px;font-weight:800;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:1px 6px;vertical-align:middle}
 .yearly-table th,.yearly-table td{text-align:center;padding:7px 9px;font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .yearly-table tfoot td{border-top:2px solid var(--line);padding-top:9px}
 .yearly-table td.pos{color:#4fe39b}.yearly-table td.neg{color:#ff6b7a}
@@ -221,7 +221,7 @@ tr:last-child td{border-bottom:none}
 /* manual-entry wizard step indicator */
 .wiz-steps{display:flex;align-items:center;gap:8px;margin:0 0 16px;justify-content:center}
 .wiz-steps .wiz-dot{font-size:12px;font-weight:700;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 14px}
-.wiz-steps .wiz-dot.on{color:#fff;background:var(--accent);border-color:transparent}
+.wiz-steps .wiz-dot.on{color:var(--accent-ink);background:var(--accent);border-color:transparent}
 .wiz-steps .wiz-dot.done{color:var(--accent);border-color:var(--accent)}
 .wiz-steps .wiz-arrow{color:var(--muted);font-size:13px}
 
@@ -277,15 +277,15 @@ tr:last-child td{border-bottom:none}
    otherwise leave the ground transparent. */
 html[data-pal="pro"]:not([data-theme="light"]) body{
   background:
-    radial-gradient(1100px 620px at 85% -10%, rgba(47,230,199,.075), transparent 60%),
-    radial-gradient(820px 520px at 3% 2%, rgba(123,116,240,.055), transparent 55%),
+    radial-gradient(1100px 620px at 85% -10%, rgba(212,175,55,.075), transparent 60%),
+    radial-gradient(820px 520px at 3% 2%, rgba(212,175,55,.04), transparent 55%),
     var(--bg);
   background-attachment:fixed;
 }
 /* glass panels + luminous hairline */
 html[data-pal="pro"] .scanner-app .panel{ border-radius:16px; border-top-color:var(--panelbd); }
 html[data-pal="pro"]:not([data-theme="light"]) .scanner-app .panel{
-  background:rgba(18,23,38,.82);
+  background:rgba(15,15,18,.82);
   -webkit-backdrop-filter:blur(10px) saturate(1.12); backdrop-filter:blur(10px) saturate(1.12);
 }
 /* ⚠️ backdrop-filter makes the element a containing block for position:fixed/absolute children AND a
@@ -294,12 +294,12 @@ html[data-pal="pro"]:not([data-theme="light"]) .scanner-app .panel{
    live). Keep the filters bar as a solid (opaque) panel with NO backdrop-filter so its popover escapes
    and its z-index wins globally. Opaque bg so there's no blur-less see-through. */
 html[data-pal="pro"]:not([data-theme="light"]) .scanner-app .panel.filters.fbar{
-  -webkit-backdrop-filter:none; backdrop-filter:none; background:#121726;
+  -webkit-backdrop-filter:none; backdrop-filter:none; background:#0d0d0f;
 }
 /* nav active item glow */
-html[data-pal="pro"] .scanner-app .side-nav a.active{ box-shadow:inset -3px 0 0 var(--accent), 0 0 20px rgba(47,230,199,.18); }
+html[data-pal="pro"] .scanner-app .side-nav a.active{ box-shadow:inset -3px 0 0 var(--accent), 0 0 20px rgba(212,175,55,.18); }
 /* primary action glow on hover */
-html[data-pal="pro"] .scanner-app .btn.primary:hover{ box-shadow:0 0 22px rgba(47,230,199,.4); }
+html[data-pal="pro"] .scanner-app .btn.primary:hover{ box-shadow:0 0 22px rgba(212,175,55,.4); }
 /* terminal-style tabular figures on the hero tile numbers */
 html[data-pal="pro"] .scanner-app .bc-card .bcc-pct,
 html[data-pal="pro"] .scanner-app .bc-card .bcc-usd,
@@ -309,7 +309,7 @@ html[data-pal="pro"] .scanner-app .idx-card .ic-px{
 }
 /* subtle luminosity on live/status accents (dark only, kept off red/green data) */
 html[data-pal="pro"]:not([data-theme="light"]) .scanner-app .mkt-live,
-html[data-pal="pro"]:not([data-theme="light"]) .scanner-app .tf-ind-badge{ text-shadow:0 0 14px rgba(47,230,199,.28); }
+html[data-pal="pro"]:not([data-theme="light"]) .scanner-app .tf-ind-badge{ text-shadow:0 0 14px rgba(212,175,55,.28); }
 
 /* ===== VIVID green/red across the WHOLE live UI (Adi 2026-11-01). Many components hardcode their own
    green/red shades (#3fe0a0 / #4fe39b / #22e39b / #ff6b7a …) or a separate --mfpos/--mfneg family, so the
