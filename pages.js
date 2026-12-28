@@ -1688,14 +1688,13 @@
       [null, "◉", "סקירת שוק"], [".el-map", "🗺️", "מפת נרות"], [".el-lad", "📊", "רוחב סקטוריאלי"],
       [".el-flow", "✦", "תזרים סקטוריאלי"], [".el-cont", "🔗", "המשכיות"],
     ];
-    const subtabs = '<div class="el-subtabs">' + tabs.map((t, i) =>
-      "<a" + (i === 0 ? ' class="on" data-eltop="1"' : ' data-elscroll="' + t[0] + '"') + '><span class="ic">' + t[1] + "</span> " + t[2] + "</a>").join("") + "</div>";
+    const subtabs = '<div class="el-subtabs"><span class="el-sbrand">🎯 מרכז הבקרה</span>' + tabs.map((t, i) =>
+      "<a" + (i === 0 ? ' class="on" data-eltop="1"' : ' data-elscroll="' + t[0] + '"') + '><span class="ic">' + t[1] + "</span> " + t[2] + "</a>").join("") +
+      '<span class="el-livebadge">' + (live ? "🟢 חי" : "🧪 דמו") + "</span></div>";
     return (
-      '<div class="page-head compact el-head"><h1>🎯 מרכז הבקרה <span class="mkt-live">' + (live ? "🟢 חי" : "🧪 דמו") + "</span></h1>" +
-        '<div class="sub">הכול במבט אחד — מצב השוק, מפת הנרות, והסיגנלים החמים של היום.</div></div>' +
       '<div class="el-mc">' + subtabs +
-        '<div class="el-top">' + _elCandleMap() + _elHotSignals() + "</div>" +
-        '<div class="el-stats">' + _elGauge() + _elFng() + _elVix() + _elIndices() + "</div>" +
+        '<div class="el-top">' + _elCandleMap() + _elHotSignals() +
+          '<div class="el-stats2">' + _elGauge() + _elFng() + _elVix() + _elIndices() + "</div>" + "</div>" +
         '<div class="el-row3">' + _elLadder() + _elFlow() + _elContinuity() + "</div>" +
       "</div>"
     );

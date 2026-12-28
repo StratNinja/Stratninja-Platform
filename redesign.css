@@ -2109,20 +2109,21 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
    Scoped under .el-mc; built on site tokens (--panel/--accent/--green/--red).
    ======================================================================= */
 .el-head h1{ display:flex; align-items:center; gap:10px; }
-.el-mc{ --elmono:"IBM Plex Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace; display:flex; flex-direction:column; gap:13px; margin-top:12px;
+.el-mc{ --elmono:"IBM Plex Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace; display:flex; flex-direction:column; gap:11px; margin-top:10px;
   /* mockup palette — scoped to the command center ONLY (blue-black base + vivid Strat colors).
      The .el-* rules read these tokens, so overriding them here recolors the whole dashboard. */
   --panel:#111722; --panel2:#171f2c; --line:rgba(255,255,255,.08); --ink:#e9eef5; --muted:#8c99ac;
   --accent:#e3b23c; --gold-lt:#f3d58a; --green:#1ec773; --red:#f0556a;
   --greenbg:rgba(30,199,115,.16); --greenbd:rgba(30,199,115,.34); --redbg:rgba(240,85,106,.16); --redbd:rgba(240,85,106,.34);
   --panelsh:0 8px 24px -16px #000;
-  background:#0a0e15; border:1px solid rgba(255,255,255,.05); border-radius:16px; padding:14px;
-  max-width:1340px; margin-inline:auto; width:100%; }
-/* center the command-center title to match the content width (mockup is a centered 1320px column) */
-.el-head{ max-width:1340px; margin-inline:auto; }
+  background:#0a0e15; border:1px solid rgba(255,255,255,.05); border-radius:16px; padding:13px;
+  max-width:1880px; margin-inline:auto; width:100%; }
+/* use the available width on wide screens so the dashboard fits with little/no vertical scrolling,
+   but cap on ultrawide so it never over-stretches (Adi: "adapt to the wide screen, no scrolling"). */
+.el-head{ max-width:1880px; margin-inline:auto; }
 .el-mc .pos{ color:var(--green); } .el-mc .neg{ color:var(--red); }
 .el-mc .panel{ background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--panelsh); }
-.el-ph{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 15px; border-bottom:1px solid var(--line); }
+.el-ph{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 15px; border-bottom:1px solid var(--line); }
 .el-t{ font-size:11.5px; font-weight:800; letter-spacing:.6px; color:var(--muted); text-transform:uppercase; display:flex; align-items:center; gap:8px; }
 .el-t .el-ic{ color:var(--accent); -webkit-text-fill-color:initial; }
 .el-meta{ font-family:var(--elmono); font-size:10.5px; color:var(--muted); opacity:.75; }
@@ -2134,12 +2135,17 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 .el-empty{ padding:18px 15px; color:var(--muted); font-size:13px; } .el-empty.sm{ padding:10px; font-size:12px; }
 
 /* layout rows */
-.el-top{ display:grid; grid-template-columns:1fr 1fr; gap:13px; align-items:stretch; }
-.el-stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:13px; }
-.el-row3{ display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:13px; }
+/* Row 1 packs candle map + hot signals + the 4 stat tiles (2×2) side-by-side so the whole
+   dashboard fits a wide screen in ~2 rows with little/no scrolling (Adi: use the side space). */
+.el-top{ display:grid; grid-template-columns:1.35fr 0.95fr 1.18fr; gap:11px; align-items:stretch; }
+.el-stats2{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+.el-stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:11px; }
+.el-row3{ display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:11px; }
 .el-top>.panel,.el-row3>.panel{ display:flex; flex-direction:column; }
-@media (max-width:980px){ .el-stats{ grid-template-columns:repeat(2,1fr); } }
-@media (max-width:860px){ .el-top,.el-row3{ grid-template-columns:1fr; } }
+/* medium widths: candle map + hot signals share the top; stats drop to a full-width 4-col strip */
+@media (max-width:1240px){ .el-top{ grid-template-columns:1.3fr 1fr; } .el-stats2{ grid-column:1 / -1; grid-template-columns:repeat(4,1fr); } }
+@media (max-width:980px){ .el-stats,.el-stats2{ grid-template-columns:repeat(2,1fr); } }
+@media (max-width:860px){ .el-top,.el-row3{ grid-template-columns:1fr; } .el-stats2{ grid-column:auto; } }
 
 /* candle map (compact, half width) */
 .el-map .el-uni{ transform:scale(.92); }
@@ -2149,15 +2155,15 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 .el-cmap th.el-rl,.el-cmap td.el-rl{ width:26px; }
 .el-cmap td{ text-align:center; }
 .el-cmap .el-rl{ font-family:var(--elmono); font-weight:700; color:var(--accent); font-size:12px; }
-.el-cell{ border-radius:6px; padding:7px 2px; font-family:var(--elmono); font-weight:600; font-size:12px; border:1px solid transparent; transition:.15s; }
+.el-cell{ border-radius:6px; padding:6px 2px; font-family:var(--elmono); font-weight:600; font-size:12px; border:1px solid transparent; transition:.15s; }
 .el-cell:hover{ filter:brightness(1.18); }
 .el-cmbar{ padding:10px 15px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:5px; }
 .el-dom{ font-size:12px; color:var(--muted); } .el-dom b{ font-family:var(--elmono); color:var(--ink); }
 .el-ins{ font-size:12px; color:var(--muted); } .el-ins b{ color:var(--accent); }
 
 /* hot signals */
-.el-hsig{ padding:8px 11px 11px; display:flex; flex-direction:column; gap:6px; flex:1; }
-.el-hsrow{ display:grid; grid-template-columns:54px 1fr auto auto; align-items:center; gap:9px; padding:9px 11px; border-radius:11px; background:var(--panel2); border:1px solid var(--line); transition:.15s; cursor:pointer; }
+.el-hsig{ padding:7px 11px 9px; display:flex; flex-direction:column; gap:5px; flex:1; justify-content:space-around; }
+.el-hsrow{ display:grid; grid-template-columns:54px 1fr auto auto; align-items:center; gap:9px; padding:7px 11px; border-radius:10px; background:var(--panel2); border:1px solid var(--line); transition:.15s; cursor:pointer; }
 .el-hsrow:hover{ border-color:var(--accent); transform:translateY(-1px); }
 .el-hk{ font-family:var(--elmono); font-weight:700; font-size:13.5px; color:var(--ink); }
 .el-hmid{ display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap; }
@@ -2171,8 +2177,8 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 .el-harr{ font-size:12px; }
 
 /* stat tiles */
-.el-stat{ min-height:150px; }
-.el-gbox{ padding:16px 15px; display:flex; flex-direction:column; align-items:center; gap:4px; flex:1; justify-content:center; }
+.el-stat{ min-height:120px; }
+.el-gbox{ padding:12px 15px; display:flex; flex-direction:column; align-items:center; gap:3px; flex:1; justify-content:center; }
 .el-gnum{ font-size:34px; font-weight:800; line-height:1; letter-spacing:-.5px; } .el-gnum small{ font-size:15px; color:var(--muted); font-weight:600; }
 .el-glab{ font-size:12px; font-weight:700; text-align:center; }
 .el-sub{ font-size:11.5px; color:var(--muted); text-align:center; }
@@ -2203,7 +2209,7 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 
 /* breadth ladder */
 .el-ladbox{ padding:6px 0; }
-.el-lrow{ display:grid; grid-template-columns:76px 1fr 46px; align-items:center; gap:10px; padding:7px 15px; cursor:pointer; }
+.el-lrow{ display:grid; grid-template-columns:76px 1fr 46px; align-items:center; gap:10px; padding:5px 15px; cursor:pointer; }
 .el-lrow:hover{ background:var(--panel2); }
 .el-lk{ font-family:var(--elmono); font-size:12px; font-weight:700; color:var(--ink); } .el-lk small{ display:block; font-family:inherit; font-weight:400; color:var(--muted); font-size:10px; font-family:"Heebo",sans-serif; }
 .el-lt{ height:14px; border-radius:5px; background:var(--panel2); overflow:hidden; display:flex; }
@@ -2235,7 +2241,9 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 .el-cmeta{ font-family:var(--elmono); font-size:10.5px; color:var(--muted); }
 
 /* sub-tabs (jump to section) */
-.el-subtabs{ display:flex; gap:7px; flex-wrap:wrap; margin-bottom:1px; }
+.el-subtabs{ display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin-bottom:1px; }
+.el-sbrand{ font-weight:800; color:var(--ink); font-size:14.5px; margin-inline-end:8px; display:inline-flex; align-items:center; gap:6px; }
+.el-livebadge{ margin-inline-start:auto; font-size:10.5px; color:var(--muted); font-family:var(--elmono); }
 .el-subtabs a{ font-size:12.5px; color:var(--muted); cursor:pointer; padding:7px 13px; border-radius:9px; border:1px solid transparent; font-weight:700; display:inline-flex; align-items:center; gap:6px; }
 .el-subtabs a:hover{ color:var(--ink); }
 .el-subtabs a.on{ color:var(--ink); background:var(--panel); border-color:var(--line); }
