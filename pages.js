@@ -7251,6 +7251,35 @@
     else if (id === "out3") { scanState.patterns = ["3"]; scanState.tfs = ["D", "W"]; }
     else if (id === "cont2u") { scanState.patterns = ["2U"]; scanState.tfs = ["D", "W"]; }
   }
+  // "סטאפ (תבנית)" guided presets (mockup v2) — pick a setup → configure the REAL filters + auto-reveal the
+  // relevant panel. Each cfg goes through applyScanConfig() (full reset + copy), then autoOpenPanels() opens
+  // whichever panel now holds an active filter. All values verified against resetScan() defaults + filter UI.
+  let _setupSel = "";
+  const _SETUP_PRESETS = [
+    ["", "🎯 בחר סטאפ…", null],
+    ["ftfc",   "המשכיות / FTFC",        { s: { ftfc: true } }],
+    ["seq",    "רצף (C2 ← C1 ← CC)",    { s: { seq: { c2: ["2U"], c1: ["2U"], cc: ["2U"] } } }],
+    ["pivot",  "היפוך · פיבוט",          { t: { pivRev: "bull" } }],
+    ["popen",  "מבחן פתיחה תקופתית",     { t: { popenTest: "any" } }],
+    ["flat",   "דחיסה / ממוצע שטוח",     { t: { flatMax: "3" } }],
+    ["sqz",    "TTM Squeeze",            { t: { sqzMode: "on" } }],
+    ["bb",     "בולינגר · חזרה לממוצע",   { t: { bbPos: ["below", "above"] } }],
+    ["fib",    "פיבונאצי",               { t: { fibLevel: "gp" } }],
+    ["trend",  "קווי מגמה",              { t: { trendMode: "touchsup" } }],
+    ["w52",    "52 שבועות (קרוב לשיא)",   { t: { ext52: "high" } }],
+    ["candle", "נר כיווני (2U)",          { s: { patterns: ["2U"] } }],
+    ["hammer", "פטיש / כוכב נופל",        { s: { shape: ["hammer", "shooter"] } }],
+    ["darvas", "פריצה (Darvas)",         { t: { swSide: "breakHi" } }],
+  ];
+  function _applySetupPreset(id) {
+    const row = _SETUP_PRESETS.find(r => r[0] === id);
+    _setupSel = (row && id) ? id : "";
+    if (!row || !row[2]) resetScan(); else applyScanConfig(row[2]);
+    _selPreset = "";                 // a setup overrides any saved-scan selection
+    autoOpenPanels();
+    scanSort.col = null;
+    reRender();
+  }
   // match counts: snapshot state, run each preset through the REAL filter engine, restore
   function _scanLaunchCounts(all) {
     const counts = {};
@@ -7632,6 +7661,10 @@
       "</div>" +
       '<div class="stb-grp">' +
         '<button class="btn ghost stb-reset" id="scanReset" title="נקה את כל הפילטרים">↺ איפוס פילטרים</button>' + "</div>" +
+      '<div class="stb-grp stb-setup"><span class="muted stb-lbl">🎯 סטאפ (תבנית):</span>' +
+        '<select id="setupPreset" title="בחר תבנית סטאפ — מגדיר אוטומטית את הפילטרים המתאימים ופותח את הסעיף הרלוונטי">' +
+        _SETUP_PRESETS.map(r => '<option value="' + r[0] + '"' + (r[0] === _setupSel ? " selected" : "") + ">" + r[1] + "</option>").join("") +
+        "</select></div>" +
       '<div class="stb-grp stb-presets"><span class="muted stb-lbl">⭐ סריקות שמורות:</span>' +
         '<select id="presetSel">' + presetOpts + "</select>" +
         '<button class="btn ghost" id="presetSave" title="שמור את הפילטרים הנוכחיים כסריקה חדשה">💾 שמור</button>' +
@@ -7983,7 +8016,8 @@
     { const ft = $("#favTopTgl"); if (ft) ft.onclick = () => { scanState.favTop = !scanState.favTop; reRender(); }; }
     // panel-visibility chips + saved-scan presets
     document.querySelectorAll("[data-panel]").forEach(b => b.onclick = () => togglePanel(b.dataset.panel));
-    { const psel = $("#presetSel"); if (psel) psel.onchange = () => { _selPreset = psel.value; if (!_selPreset) { reRender(); return; } const p = (window.Prefs.scanPresets() || []).find(x => x.id === _selPreset); if (p) { applyScanConfig(p.cfg); autoOpenPanels(); scanSort.col = null; reRender(); } }; }
+    { const ssel = $("#setupPreset"); if (ssel) ssel.onchange = () => _applySetupPreset(ssel.value); }
+    { const psel = $("#presetSel"); if (psel) psel.onchange = () => { _selPreset = psel.value; _setupSel = ""; if (!_selPreset) { reRender(); return; } const p = (window.Prefs.scanPresets() || []).find(x => x.id === _selPreset); if (p) { applyScanConfig(p.cfg); autoOpenPanels(); scanSort.col = null; reRender(); } }; }
     // scroll the mouse-wheel while hovering the saved-scans dropdown to flip between presets
     { const psel = $("#presetSel"); if (psel) psel.addEventListener("wheel", e => {
         if (psel.options.length < 2) return;   // only the "— טען פריסט —" placeholder → nothing to cycle
@@ -8036,7 +8070,7 @@
     const pmin = $("#scanPmin"); if (pmin) pmin.onchange = () => { scanState.priceMin = pmin.value; reRender(); };
     const pmax = $("#scanPmax"); if (pmax) pmax.onchange = () => { scanState.priceMax = pmax.value; reRender(); };
     const ftfc = $("#scanFtfc"); if (ftfc) ftfc.onclick = () => { scanState.ftfc = !scanState.ftfc; reRender(); };
-    const reset = $("#scanReset"); if (reset) reset.onclick = () => { resetScan(); _selPreset = ""; scanSort.col = "chg"; scanSort.dir = -1; if (window.Prefs && window.Prefs.setScanPanels) window.Prefs.setScanPanels(ALL_PANELS_ON); reRender(); };   // clearing filters clears the preset + restores all panels
+    const reset = $("#scanReset"); if (reset) reset.onclick = () => { resetScan(); _selPreset = ""; _setupSel = ""; scanSort.col = "chg"; scanSort.dir = -1; if (window.Prefs && window.Prefs.setScanPanels) window.Prefs.setScanPanels(ALL_PANELS_ON); reRender(); };   // clearing filters clears the preset + restores all panels
     // Strategy Launcher: each card resets to a clean slate then applies ONLY scanState fields
     document.querySelectorAll("#page [data-launch]").forEach(el => el.onclick = () => {
       resetScan(); _scanApplyPreset(el.dataset.launch); _selPreset = ""; reRender();

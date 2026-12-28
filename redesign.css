@@ -2248,3 +2248,8 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 
 /* mobile */
 @media (max-width:620px){ .el-gnum{ font-size:28px; } .el-stat{ min-height:0; } }
+
+/* scanner "סטאפ (תבנית)" guided-setup dropdown — the primary discovery control (mockup v2) */
+.scan-topbar .stb-setup .stb-lbl{ color:var(--lux-g2,#f5d67b); }
+.scan-topbar .stb-setup #setupPreset{ border:1px solid var(--lux-gsoft,rgba(212,175,55,.5)); font-weight:700; min-width:170px; }
+.scan-topbar .stb-setup #setupPreset:focus{ outline:none; border-color:var(--lux-g1,#d4af37); box-shadow:0 0 0 2px rgba(212,175,55,.2); }
