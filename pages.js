@@ -7266,6 +7266,7 @@
   // relevant panel. Each cfg goes through applyScanConfig() (full reset + copy), then autoOpenPanels() opens
   // whichever panel now holds an active filter. All values verified against resetScan() defaults + filter UI.
   let _setupSel = "";
+  let _scanAdvOpen = false;   // "+ מסננים מתקדמים" — the fb-adv card grid is collapsed by default (mockup look)
   const _SETUP_PRESETS = [
     ["", "🎯 בחר סטאפ…", null],
     ["ftfc",   "המשכיות / FTFC",        { s: { ftfc: true } }],
@@ -7342,13 +7343,19 @@
     const tfBtn = f => '<button class="chip' + (scanState.tfs.indexOf(f) >= 0 ? " on" : "") + '" data-tff="' + f + '">' + f + "</button>";
     const dirBtn = (v, l) => '<button class="chip' + (scanState.dir === v ? " on" : "") + '" data-dir="' + v + '">' + l + "</button>";
     const uniBtn = (v, l) => '<button class="chip' + (scanState.universe === v ? " on" : "") + '" data-scanuni="' + v + '">' + l + "</button>";
+    // ── primary controls pulled out of the filters panel to sit in the clean fb-main bar (mockup viewSU) ──
+    const _gTf =
+      '<div class="fld fld-tf"><label>טיים-פריים <span class="muted" style="font-size:10px">· רב-בחירה</span></label><div class="tfpills chips">' +
+        ["D", "W", "M", "Q", "Y"].map(tfBtn).join("") +
+        scanState.tfsExtra.map(f => '<button class="chip tf-extra' + (scanState.tfs.indexOf(f) >= 0 ? " on" : "") + '" data-tff="' + f + '">' + f + '<span class="tf-x" data-rmtf="' + f + '" title="הסר">✕</span></button>').join("") +
+        '<button class="chip tf-addbtn" id="tfAdd" title="הוסף טיימפריים סטראט מותאם">➕</button>' +
+      "</div></div>";
+    const _gUni =
+      '<div class="fld fld-uni"><label>שוק · יקום</label><div class="chips" style="align-items:center">' + uniBtn("all", "הכל") + uniBtn("sp500", "S&P 500") + uniBtn("etf", "📜 תעודות") + uniBtn("comm", "⭐ קהילה") + '<button class="chip" id="scanSuggest" title="הצע מניה חדשה לסורק — עוברת בדיקה ואישור">➕</button></div></div>';
+    const _gSym =
+      '<div class="fld fld-sym"><label>סימבול <span class="muted" style="font-size:10px">· רשימה עם פסיקים</span></label><input id="scanSym" class="inp" placeholder="AAPL · או AAPL, MSFT, NVDA" value="' + scanState.sym + '"></div>';
     const filters =
       '<div class="panel filters"><h3>פילטרים <span class="muted" style="font-size:12px">בחר כמה טיימפריימים = חיפוש קונפלואנס (התבנית מתקיימת על כולם)</span></h3><div class="frow">' +
-        '<div class="fgrp"><label>טיימפריימים · רב-בחירה</label><div class="chips">' +
-          ["D", "W", "M", "Q", "Y"].map(tfBtn).join("") +
-          scanState.tfsExtra.map(f => '<button class="chip tf-extra' + (scanState.tfs.indexOf(f) >= 0 ? " on" : "") + '" data-tff="' + f + '">' + f + '<span class="tf-x" data-rmtf="' + f + '" title="הסר">✕</span></button>').join("") +
-          '<button class="chip tf-addbtn" id="tfAdd" title="הוסף טיימפריים סטראט מותאם">➕</button>' +
-        "</div></div>" +
         // נר — סוג (1/2U/2D/3) · צבע (ירוק/אדום) · צורה (פטיש/דוג׳י…) merged into ONE popover chip
         '<div class="fgrp"><label>🕯️ נר <span class="muted" style="font-size:10px">· סוג · צבע · צורה</span></label>' +
           '<div class="nrf-row"><span class="nrf-lbl">סוג</span><div class="chips">' + ["1", "2U", "2D", "3"].map(patBtn).join("") + "</div></div>" +
@@ -7389,9 +7396,7 @@
                 '<option value="current"' + (techState.pextRange === "current" ? " selected" : "") + ">תקופה נוכחית (נסחרת)</option>" +
               "</select>"
             : "") + "</div></div>" +
-        // ── universe / identity row (Adi's row 2): forced onto its own line by enhanceFilterBar via .fgrp-uni ──
-        '<div class="fgrp fgrp-uni"><label>יקום · רשימה</label><div class="chips" style="align-items:center">' + uniBtn("all", "הכל") + uniBtn("sp500", "S&P 500") + uniBtn("etf", "📜 תעודות סל") + uniBtn("comm", "⭐ קהילה") + '<button class="chip" id="scanSuggest" title="הצע מניה חדשה לסורק — עוברת בדיקה ואישור">➕ הצע מניה</button></div></div>' +
-        '<div class="fgrp fgrp-uni"><label>סימבול <span class="muted" style="font-size:10px">· רשימה עם פסיקים</span></label><input id="scanSym" placeholder="AAPL · או AAPL, MSFT, NVDA" value="' + scanState.sym + '"></div>' +
+        // ── universe / identity row (Adi's row 2): סקטור · תת-סקטור · מחיר · שווי · פתיחה (יקום/סימבול moved to fb-main) ──
         '<div class="fgrp fgrp-uni"><label>סקטור <span class="muted" style="font-size:10px">· רב-בחירה</span></label>' + multiComboHtml("scanSector", sectors.map(s => ({ val: s, label: s + (etfFor(s) ? " (" + etfFor(s) + ")" : "") })), scanState.sector, "הכל · הקלד לחיפוש") + "</div>" +
         '<div class="fgrp fgrp-uni"><label>תת-סקטור <span class="muted" style="font-size:10px">· רב-בחירה</span></label>' + multiComboHtml("scanSubsec", subsectors.map(s => ({ val: s, label: s + (subEtfFor(s) ? " (" + subEtfFor(s) + ")" : "") })), scanState.subsec, "הכל · הקלד לחיפוש") + "</div>" +
         '<div class="fgrp fgrp-uni"><label>מחיר ($)</label><div class="chips" style="align-items:center"><input id="scanPmin" type="number" min="0" step="1" placeholder="מ-" style="width:74px" value="' + scanState.priceMin + '"><span class="muted">–</span><input id="scanPmax" type="number" min="0" step="1" placeholder="עד" style="width:74px" value="' + scanState.priceMax + '"></div></div>' +
@@ -7665,37 +7670,46 @@
     const _poOpt = p => '<option value="' + escAttr(p.id) + '"' + (p.id === _selPreset ? " selected" : "") + ">" + escAttr(p.name) + "</option>";
     const presetOpts = '<option value="">— טען פריסט —</option>' +
       _poSeq.map(c => { const o = _poGroups[c].map(_poOpt).join(""); return c ? '<optgroup label="' + escAttr(_catLabel(c)) + '">' + o + "</optgroup>" : o; }).join("");
-    const topBar = '<div class="panel filters scan-topbar">' +
-      '<div class="stb-grp stb-view"><span class="muted stb-lbl">👁️ תצוגה:</span>' +
-        '<button class="btn ' + (scanView === "live" ? "primary" : "ghost") + ' sm" data-scanview="live" title="הסריקה החיה — נר הטיימפריים הנוכחי שמתהווה עכשיו">🔴 לייב</button>' +
-        '<button class="btn ' + (scanView === "yday" ? "primary" : "ghost") + ' sm" data-scanview="yday" title="הסריקה כפי שנסגרה אתמול — נרות יומיים מושלמים (למצוא פטיש/2U של אתמול)">📅 אתמול' + (scanView === "yday" && SCAN_YDAY && SCAN_YDAY.snapDate ? " · " + SCAN_YDAY.snapDate : "") + "</button>" +
-      "</div>" +
-      '<div class="stb-grp">' +
-        '<button class="btn ghost stb-reset" id="scanReset" title="נקה את כל הפילטרים">↺ איפוס פילטרים</button>' + "</div>" +
-      '<div class="stb-grp stb-setup"><span class="muted stb-lbl">🎯 סטאפ (תבנית):</span>' +
-        '<select id="setupPreset" title="בחר תבנית סטאפ — מגדיר אוטומטית את הפילטרים המתאימים ופותח את הסעיף הרלוונטי">' +
-        _SETUP_PRESETS.map(r => '<option value="' + r[0] + '"' + (r[0] === _setupSel ? " selected" : "") + ">" + r[1] + "</option>").join("") +
-        "</select></div>" +
-      '<div class="stb-grp stb-presets"><span class="muted stb-lbl">⭐ סריקות שמורות:</span>' +
-        '<select id="presetSel">' + presetOpts + "</select>" +
-        '<button class="btn ghost" id="presetSave" title="שמור את הפילטרים הנוכחיים כסריקה חדשה">💾 שמור</button>' +
-        (presets.length ? '<button class="btn ghost" id="presetDel" title="מחק את הסריקה הנבחרת">🗑 מחק</button>' : "") +
-        (presets.length ? '<button class="btn ghost" id="presetShare" title="שתף את הסריקה הנבחרת — קישור להעתקה">🔗 שתף</button>' : "") +
-        '<button class="btn ghost" id="presetOrder" title="נהל, סדר, שתף וגבה את הסריקות לקובץ (או שחזר מגיבוי)">🗂️ נהל / גבה</button>' +
-        /* פעמון ההתראות הוסר מכאן (Adi) — הוא כבר קיים בדוק העליון (snDockBell). */
+    // ── mockup viewSU layout: a clean fb-main primary bar + a collapsible fb-adv card grid ──
+    const _advCount = (cnt || 0) + (mtfCnt || 0) + (indCnt || 0) +
+      (scanState.patterns.length ? 1 : 0) + (scanState.dir !== "all" ? 1 : 0) + (scanState.shape.length ? 1 : 0) +
+      (seqActive() ? 1 : 0) + (scanState.inforce !== "off" ? 1 : 0) + (scanState.broad !== "off" ? 1 : 0) +
+      (_pivActive() ? 1 : 0) + (_pextActive() ? 1 : 0) + (_popenActive() ? 1 : 0) +
+      (scanState.sector.length ? 1 : 0) + (scanState.subsec.length ? 1 : 0) +
+      ((scanState.priceMin !== "" || scanState.priceMax !== "") ? 1 : 0) + ((scanState.capMin !== "" || scanState.capMax !== "") ? 1 : 0) +
+      (scanState.ftfc ? 1 : 0);
+    const setupFld = '<div class="fld fld-setup"><label>סטאפ (תבנית)</label><select id="setupPreset" class="sel" title="בחר תבנית סטאפ — מגדיר אוטומטית את הפילטרים המתאימים">' +
+      _SETUP_PRESETS.map(r => '<option value="' + r[0] + '"' + (r[0] === _setupSel ? " selected" : "") + ">" + r[1] + "</option>").join("") + "</select></div>";
+    const viewToggle = '<div class="fld fld-view"><label>תצוגה</label><div class="tfpills chips">' +
+      '<button class="chip' + (scanView === "live" ? " on" : "") + '" data-scanview="live" title="הסריקה החיה — נר הטיימפריים הנוכחי שמתהווה עכשיו">🔴 לייב</button>' +
+      '<button class="chip' + (scanView === "yday" ? " on" : "") + '" data-scanview="yday" title="הסריקה כפי שנסגרה אתמול — נרות יומיים מושלמים">📅 אתמול' + (scanView === "yday" && SCAN_YDAY && SCAN_YDAY.snapDate ? " · " + SCAN_YDAY.snapDate : "") + "</button></div></div>";
+    const presetGrp = '<div class="fld fld-presets"><label>⭐ סריקות שמורות</label><div class="chips" style="align-items:center">' +
+      '<select id="presetSel" class="sel">' + presetOpts + "</select>" +
+      '<button class="btn ghost sm" id="presetSave" title="שמור את הפילטרים הנוכחיים כסריקה חדשה">💾</button>' +
+      (presets.length ? '<button class="btn ghost sm" id="presetDel" title="מחק את הסריקה הנבחרת">🗑</button>' : "") +
+      (presets.length ? '<button class="btn ghost sm" id="presetShare" title="שתף את הסריקה הנבחרת — קישור להעתקה">🔗</button>' : "") +
+      '<button class="btn ghost sm" id="presetOrder" title="נהל, סדר, שתף וגבה את הסריקות לקובץ (או שחזר מגיבוי)">🗂️</button>' +
       "</div></div>";
+    const filterBar =
+      '<div class="filterbar"><div class="fb-main">' +
+        _gSym + _gUni + setupFld + _gTf + presetGrp +
+        '<button class="btn gold" id="scanApply" title="התוצאות מתעדכנות אוטומטית — הכפתור סוגר את פאנל המסננים">החל</button>' +
+        '<button class="btn ghost" id="scanReset" title="נקה את כל הפילטרים">אפס</button>' +
+        '<div class="fb-spacer"></div>' +
+        viewToggle +
+        '<button class="btn add' + (_scanAdvOpen ? " open" : "") + (_advCount ? " active" : "") + '" id="advToggle" aria-expanded="' + (_scanAdvOpen ? "true" : "false") + '" title="פילטרים מתקדמים — תבנית/רצף, היפוך, בולינגר, סקטורים, טכני ועוד">⚙️ מסננים מתקדמים' + (_advCount ? ' <span class="cnt">' + _advCount + "</span>" : "") + ' <span class="car">' + (_scanAdvOpen ? "▲" : "▼") + "</span></button>" +
+      "</div>" +
+      '<div class="fb-adv' + (_scanAdvOpen ? " open" : "") + '"><div class="inner">' + filters + techPanel + mtfPanel + indPanel + "</div></div>" +
+      "</div>";
     return (
-      '<div class="page-head"><h1>סורק עסקאות</h1><div class="sub">כאן מוצאים מניות למסחר: סוננו לפי תבניות Strat, טיימפריימים ופילטרים טכניים — וממוינים לפי <b>העולות/היורדות</b> של היום.</div></div>' +
+      '<div class="su-skin">' +
       (scanView === "yday"
         ? '<div class="scan-yday-note">📅 <b>תצוגת אתמול</b> — ' + (SCAN_YDAY ? "הסריקה כפי שנסגרה" + (SCAN_YDAY.snapDate ? " (" + SCAN_YDAY.snapDate + ")" : "") + ", עם נרות יומיים מושלמים. " : (_ydayLoaded ? "אין עדיין נתוני אתמול — הסנאפשוט נשמר אוטומטית אחרי סגירת המסחר בארה\"ב. " : "טוען נתונים… ")) + '<button class="btn ghost sm" data-scanview="live">🔴 חזור ללייב</button></div>'
-        : (isLive ? liveBanner() : DEMO)) +
-      topBar +
-      // single-column, compact: filter boxes ABOVE the table (floating popovers — don't push content),
-      // the live insights band right above the results, then the table — so results are reachable fast
-      // without scrolling past a tall rail (Adi 2026-10-27).
-      '<div class="scan-filters">' + filters + techPanel + mtfPanel + indPanel + "</div>" +
+        : "") +
+      filterBar +
       _scanInsights(all) +
-      '<div class="scan-layout">' + resultsPanel + insightsPanel + "</div>"
+      '<div class="scan-layout">' + resultsPanel + insightsPanel + "</div>" +
+      "</div>"
     );
   }
   function filterRows(all) {
@@ -8028,6 +8042,8 @@
     // panel-visibility chips + saved-scan presets
     document.querySelectorAll("[data-panel]").forEach(b => b.onclick = () => togglePanel(b.dataset.panel));
     { const ssel = $("#setupPreset"); if (ssel) ssel.onchange = () => _applySetupPreset(ssel.value); }
+    { const adv = $("#advToggle"); if (adv) adv.onclick = () => { _scanAdvOpen = !_scanAdvOpen; reRender(); }; }
+    { const ap = $("#scanApply"); if (ap) ap.onclick = () => { _scanAdvOpen = false; reRender(); }; }   // results are already live — Apply just closes the advanced panel
     { const psel = $("#presetSel"); if (psel) psel.onchange = () => { _selPreset = psel.value; _setupSel = ""; if (!_selPreset) { reRender(); return; } const p = (window.Prefs.scanPresets() || []).find(x => x.id === _selPreset); if (p) { applyScanConfig(p.cfg); autoOpenPanels(); scanSort.col = null; reRender(); } }; }
     // scroll the mouse-wheel while hovering the saved-scans dropdown to flip between presets
     { const psel = $("#presetSel"); if (psel) psel.addEventListener("wheel", e => {
@@ -8194,7 +8210,8 @@
       copyToClipboard(syms, () => { copy.textContent = "✓ הועתקו " + rows.length; setTimeout(() => copy.textContent = orig, 1600); });
     };
     markActiveFilters();
-    enhanceFilterBar();   // collapse the main filters panel into a compact bar of dropdown chips
+    // new mockup skin (.su-skin) renders its own fb-main + fb-adv card grid — skip the old popover-chip bar
+    if (!document.querySelector("#page .su-skin")) enhanceFilterBar();
   }
 
   // Green halo around every control whose value is non-neutral (i.e. actually filtering).
