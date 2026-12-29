@@ -85,21 +85,21 @@ body { font-family: 'Heebo', 'Rubik', 'Segoe UI', 'Assistant', Arial, sans-serif
 
 /* ---------- luxury emerald replaces the old Discord-violet on active toggles ---------- */
 /* one brand green for every "on" accent button, so the UI reads uniform + premium (no purple). */
-:root { --lux-g1:#d4af37; --lux-g2:#f5d67b; --lux-gsoft:rgba(212,175,55,.5); }   /* ELITE gold accent (2026-12-26) */
-html[data-theme="light"] { --lux-g1:#0b9c8c; --lux-g2:#14b7a6; --lux-gsoft:rgba(20,183,166,.5); }
-html[data-pal="green"] { --lux-g1:#2fc06f; --lux-g2:#5fe09a; --lux-gsoft:rgba(95,224,154,.5); }
-html[data-pal="green"][data-theme="light"] { --lux-g1:#0f9a6e; --lux-g2:#17b07f; --lux-gsoft:rgba(23,176,127,.5); }
+:root { --lux-g1:#d4af37; --lux-g2:#f5d67b; --lux-gsoft:rgba(212,175,55,.5); --lux-ink:#1a1205; }   /* ELITE gold accent (2026-12-26); --lux-ink = readable text on the gold fill (Adi: black, not white) */
+html[data-theme="light"] { --lux-g1:#0b9c8c; --lux-g2:#14b7a6; --lux-gsoft:rgba(20,183,166,.5); --lux-ink:#ffffff; }   /* teal fill → white text */
+html[data-pal="green"] { --lux-g1:#2fc06f; --lux-g2:#5fe09a; --lux-gsoft:rgba(95,224,154,.5); --lux-ink:#07140d; }   /* bright green fill → dark text */
+html[data-pal="green"][data-theme="light"] { --lux-g1:#0f9a6e; --lux-g2:#17b07f; --lux-gsoft:rgba(23,176,127,.5); --lux-ink:#ffffff; }
 .uni-btn.on,
 .secftfc-btn.on,
 .flow-tf-btn.on {
   background: linear-gradient(90deg, var(--lux-g1), var(--lux-g2));
-  border-color: transparent; color: #fff;
+  border-color: transparent; color: var(--lux-ink);
 }
 /* filled "selected/active" states were graphite (looked like a washed light-gray pill) → emerald */
 #page .chip.on, .chip.on,
 .btn.primary {
   background: linear-gradient(90deg, var(--lux-g1), var(--lux-g2));
-  border-color: transparent; color: #fff;
+  border-color: transparent; color: var(--lux-ink);
 }
 .btn.primary:hover { filter: brightness(1.06); }
 
@@ -2345,6 +2345,14 @@ body[data-page="market"] .mkt-dash.mkt-dash-tight{ gap:16px; }
 /* column picker + legend */
 .su-skin .col-picker{ padding:9px 12px; border-bottom:1px solid var(--su-line); }
 .su-skin .col-chip{ font-size:11px; padding:4px 9px; }
+/* the column toggles are a view control, not a filter — the wall of ~11 solid-gold chips read as a
+   muddy "brown" band (Adi 2026-12-29). Mute the active state to a grayish slate-gold so the bar calms
+   down; solid gold stays only on the few PRIMARY chips (universe / TF / live-view). #page .su-skin …
+   outranks the global #page .chip.on gradient. */
+#page .su-skin .chip.col-chip.on{
+  background:rgba(227,178,60,.13); border-color:var(--su-gold); color:var(--su-gold2);
+}
+#page .su-skin .chip.col-chip.on:hover{ background:rgba(227,178,60,.2); }
 
 /* ---- responsive ---- */
 @media (max-width:760px){
